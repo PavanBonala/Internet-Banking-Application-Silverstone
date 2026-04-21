@@ -1,0 +1,1189 @@
+﻿import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import Navbar from "../components/Navbar";
+import Footer from "../components/Footer";
+import { clearSession } from "../utils/auth";
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
+
+async function request(path, method = "GET", body) {
+  const response = await fetch(`${API_BASE}${path}`, {
+    method,
+    headers: body ? { "Content-Type": "application/json" } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const contentType = response.headers.get("content-type") || "";
+  const data = contentType.includes("application/json")
+    ? await response.json()
+    : await response.text();
+  if (!response.ok) {
+    const message = typeof data === "string" ? data : data?.message || "Request failed";
+    throw new Error(message);
+  }
+  return data;
+}
+
+/* ─────────────────────────────────────────────────
+   BILLER VISUAL CONFIG  — brand colors & SVG logos
+   ───────────────────────────────────────────────── */
+const BILLER_VISUALS = {
+  /* ─── Telecom ─── */
+  AIRTEL: {
+    bg: "linear-gradient(135deg,#e8001a,#c4001a)",
+    fg: "#fff",
+    accent: "rgba(255,255,255,0.15)",
+    icon: (
+      <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg" style={{width:36,height:36}}>
+        <circle cx="30" cy="30" r="30" fill="rgba(255,255,255,0.12)"/>
+        <path d="M15 38 Q20 20 30 16 Q40 12 46 24 Q50 32 44 38" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" fill="none"/>
+        <path d="M20 38 Q24 26 30 22 Q37 18 41 28 Q44 34 39 38" stroke="#fff" strokeWidth="3" strokeLinecap="round" fill="none"/>
+        <path d="M25 38 Q28 30 30 28 Q33 26 36 30 Q38 34 34 38" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" fill="none"/>
+        <circle cx="30" cy="40" r="3" fill="#fff"/>
+      </svg>
+    ),
+  },
+  JIO: {
+    bg: "linear-gradient(135deg,#003fba,#0052e0)",
+    fg: "#fff",
+    accent: "rgba(255,255,255,0.15)",
+    icon: (
+      <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg" style={{width:36,height:36}}>
+        <circle cx="30" cy="30" r="30" fill="rgba(255,255,255,0.12)"/>
+        <text x="10" y="40" fontFamily="Arial Black,sans-serif" fontWeight="900" fontSize="26" fill="#fff">jio</text>
+      </svg>
+    ),
+  },
+  VI: {
+    bg: "linear-gradient(135deg,#e31837,#6b0f73)",
+    fg: "#fff",
+    accent: "rgba(255,255,255,0.15)",
+    icon: (
+      <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg" style={{width:36,height:36}}>
+        <circle cx="30" cy="30" r="30" fill="rgba(255,255,255,0.12)"/>
+        <text x="12" y="42" fontFamily="Arial Black,sans-serif" fontWeight="900" fontSize="28" fill="#fff">Vi</text>
+      </svg>
+    ),
+  },
+  BSNL: {
+    bg: "linear-gradient(135deg,#1565c0,#0d47a1)",
+    fg: "#fff",
+    accent: "rgba(255,255,255,0.15)",
+    icon: (
+      <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg" style={{width:36,height:36}}>
+        <circle cx="30" cy="30" r="30" fill="rgba(255,255,255,0.12)"/>
+        <text x="5" y="40" fontFamily="Arial Black,sans-serif" fontWeight="900" fontSize="18" fill="#fff">BSNL</text>
+      </svg>
+    ),
+  },
+  /* ─── DTH ─── */
+  TATA_PLAY: {
+    bg: "linear-gradient(135deg,#0a1f44,#1a3a6e)",
+    fg: "#fff",
+    accent: "rgba(100,160,255,0.2)",
+    icon: (
+      <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg" style={{width:36,height:36}}>
+        <circle cx="30" cy="30" r="30" fill="rgba(255,255,255,0.1)"/>
+        <rect x="12" y="18" width="36" height="22" rx="3" stroke="#fff" strokeWidth="2.5" fill="none"/>
+        <line x1="30" y1="40" x2="30" y2="48" stroke="#fff" strokeWidth="2.5" strokeLinecap="round"/>
+        <line x1="22" y1="48" x2="38" y2="48" stroke="#fff" strokeWidth="2.5" strokeLinecap="round"/>
+        <rect x="18" y="22" width="24" height="14" rx="1.5" fill="rgba(255,255,255,0.18)"/>
+        <text x="20" y="32" fontFamily="Arial Black,sans-serif" fontWeight="900" fontSize="9" fill="#fff">TATA</text>
+      </svg>
+    ),
+  },
+  DISH_TV: {
+    bg: "linear-gradient(135deg,#b71c1c,#7f0000)",
+    fg: "#fff",
+    accent: "rgba(255,255,255,0.15)",
+    icon: (
+      <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg" style={{width:36,height:36}}>
+        <circle cx="30" cy="30" r="30" fill="rgba(255,255,255,0.1)"/>
+        <ellipse cx="30" cy="28" rx="16" ry="12" stroke="#fff" strokeWidth="2.5" fill="none"/>
+        <ellipse cx="30" cy="28" rx="10" ry="7" stroke="#fff" strokeWidth="1.5" fill="none"/>
+        <line x1="35" y1="36" x2="42" y2="46" stroke="#fff" strokeWidth="2.5" strokeLinecap="round"/>
+        <circle cx="42" cy="46" r="3.5" fill="#fff"/>
+      </svg>
+    ),
+  },
+  SUN_DIRECT: {
+    bg: "linear-gradient(135deg,#f57c00,#e65100)",
+    fg: "#fff",
+    accent: "rgba(255,255,255,0.15)",
+    icon: (
+      <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg" style={{width:36,height:36}}>
+        <circle cx="30" cy="30" r="30" fill="rgba(255,255,255,0.1)"/>
+        <circle cx="30" cy="28" r="10" stroke="#fff" strokeWidth="2.5" fill="none"/>
+        {[0,45,90,135,180,225,270,315].map((deg,i)=>{
+          const rad=deg*Math.PI/180;
+          const x1=30+14*Math.cos(rad);
+          const y1=28+14*Math.sin(rad);
+          const x2=30+18*Math.cos(rad);
+          const y2=28+18*Math.sin(rad);
+          return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#fff" strokeWidth="2" strokeLinecap="round"/>;
+        })}
+      </svg>
+    ),
+  },
+  /* ─── Utilities ─── */
+  BESCOM: {
+    bg: "linear-gradient(135deg,#2e7d32,#1b5e20)",
+    fg: "#fff",
+    accent: "rgba(255,255,255,0.15)",
+    icon: (
+      <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg" style={{width:36,height:36}}>
+        <circle cx="30" cy="30" r="30" fill="rgba(255,255,255,0.1)"/>
+        <path d="M30 10 L35 26 H42 L28 50 L33 32 H26 Z" fill="#fff" fillOpacity="0.9"/>
+      </svg>
+    ),
+  },
+  MSEDCL: {
+    bg: "linear-gradient(135deg,#1565c0,#0d47a1)",
+    fg: "#fff",
+    accent: "rgba(255,255,255,0.15)",
+    icon: (
+      <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg" style={{width:36,height:36}}>
+        <circle cx="30" cy="30" r="30" fill="rgba(255,255,255,0.1)"/>
+        <path d="M30 10 L35 26 H42 L28 50 L33 32 H26 Z" fill="#fff" fillOpacity="0.9"/>
+      </svg>
+    ),
+  },
+  TNEB: {
+    bg: "linear-gradient(135deg,#37474f,#263238)",
+    fg: "#fff",
+    accent: "rgba(255,255,255,0.15)",
+    icon: (
+      <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg" style={{width:36,height:36}}>
+        <circle cx="30" cy="30" r="30" fill="rgba(255,255,255,0.1)"/>
+        <path d="M30 10 L35 26 H42 L28 50 L33 32 H26 Z" fill="#fff" fillOpacity="0.9"/>
+      </svg>
+    ),
+  },
+  /* ─── OTT ─── */
+  NETFLIX: {
+    bg: "linear-gradient(135deg,#141414,#1a1a1a)",
+    fg: "#e50914",
+    accent: "rgba(229,9,20,0.15)",
+    icon: (
+      <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg" style={{width:36,height:36}}>
+        <circle cx="30" cy="30" r="30" fill="rgba(229,9,20,0.1)"/>
+        <text x="10" y="43" fontFamily="Arial Black,sans-serif" fontWeight="900" fontSize="18" fill="#e50914">N</text>
+        <path d="M14 12 L14 48 L22 48 L22 30 L32 48 L42 48 L42 12 L34 12 L34 30 L24 12 Z" fill="#e50914" fillOpacity="0.9"/>
+      </svg>
+    ),
+  },
+  AMAZON_PRIME: {
+    bg: "linear-gradient(135deg,#00a8e0,#0071a4)",
+    fg: "#fff",
+    accent: "rgba(255,255,255,0.15)",
+    icon: (
+      <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg" style={{width:36,height:36}}>
+        <circle cx="30" cy="30" r="30" fill="rgba(255,255,255,0.1)"/>
+        <text x="8" y="37" fontFamily="Arial Black,sans-serif" fontWeight="900" fontSize="13" fill="#fff">prime</text>
+        <path d="M10 44 Q30 52 50 44" stroke="#ff9900" strokeWidth="2.5" strokeLinecap="round" fill="none"/>
+      </svg>
+    ),
+  },
+  HOTSTAR: {
+    bg: "linear-gradient(135deg,#1e3a6e,#0d2244)",
+    fg: "#fff",
+    accent: "rgba(255,200,0,0.15)",
+    icon: (
+      <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg" style={{width:36,height:36}}>
+        <circle cx="30" cy="30" r="30" fill="rgba(255,255,255,0.08)"/>
+        <polygon points="30,12 34,24 47,24 37,32 41,45 30,37 19,45 23,32 13,24 26,24" fill="#ffc200" opacity="0.9"/>
+      </svg>
+    ),
+  },
+  /* ─── Default / Other ─── */
+  DEFAULT: {
+    bg: "linear-gradient(135deg,#334155,#1e293b)",
+    fg: "#fff",
+    accent: "rgba(255,255,255,0.15)",
+    icon: (
+      <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg" style={{width:36,height:36}}>
+        <circle cx="30" cy="30" r="30" fill="rgba(255,255,255,0.1)"/>
+        <rect x="14" y="18" width="32" height="22" rx="3" stroke="#fff" strokeWidth="2.5" fill="none"/>
+        <line x1="14" y1="26" x2="46" y2="26" stroke="#fff" strokeWidth="2"/>
+        <rect x="18" y="30" width="8" height="5" rx="1" fill="#fff" fillOpacity="0.7"/>
+      </svg>
+    ),
+  },
+};
+
+function getBillerVisual(billerCode = "", billerName = "") {
+  const key = billerCode.toUpperCase().replace(/[-\s]/g, "_");
+  const nameKey = billerName.toUpperCase().replace(/[-\s]/g, "_");
+  // Check exact code first, then partial name match
+  if (BILLER_VISUALS[key]) return BILLER_VISUALS[key];
+  for (const [k, v] of Object.entries(BILLER_VISUALS)) {
+    if (k !== "DEFAULT" && (nameKey.includes(k) || key.includes(k))) return v;
+  }
+  return BILLER_VISUALS.DEFAULT;
+}
+
+const CATEGORY_LABELS = {
+  TELECOM: "Telecom",
+  UTILITIES: "Utilities",
+  SUBSCRIPTION: "Subscription",
+  DTH: "DTH",
+  FASTAG: "FASTag",
+  TAX: "Tax",
+  LOAN_EMI: "Loan EMI",
+  INSURANCE: "Insurance",
+  EDUCATION: "Education",
+  TRAVEL: "Travel",
+  OTHER: "Other",
+};
+
+const CATEGORY_COLORS = {
+  TELECOM:      { bg: "rgba(227,24,55,0.10)",  color: "#c81e3a",  dark_bg: "rgba(227,24,55,0.18)",  dark_color: "#f87171" },
+  UTILITIES:    { bg: "rgba(16,185,129,0.10)", color: "#047857",  dark_bg: "rgba(16,185,129,0.18)", dark_color: "#34d399" },
+  SUBSCRIPTION: { bg: "rgba(139,92,246,0.10)", color: "#6d28d9",  dark_bg: "rgba(139,92,246,0.18)", dark_color: "#a78bfa" },
+  DTH:          { bg: "rgba(59,130,246,0.10)", color: "#1d4ed8",  dark_bg: "rgba(59,130,246,0.18)", dark_color: "#60a5fa" },
+  FASTAG:       { bg: "rgba(251,191,36,0.10)", color: "#92400e",  dark_bg: "rgba(251,191,36,0.18)", dark_color: "#fbbf24" },
+  TAX:          { bg: "rgba(107,114,128,0.10)",color: "#374151",  dark_bg: "rgba(107,114,128,0.18)",dark_color: "#9ca3af" },
+  LOAN_EMI:     { bg: "rgba(245,158,11,0.10)", color: "#b45309",  dark_bg: "rgba(245,158,11,0.18)", dark_color: "#fcd34d" },
+  INSURANCE:    { bg: "rgba(14,165,233,0.10)", color: "#0369a1",  dark_bg: "rgba(14,165,233,0.18)", dark_color: "#38bdf8" },
+  EDUCATION:    { bg: "rgba(16,185,129,0.10)", color: "#065f46",  dark_bg: "rgba(16,185,129,0.18)", dark_color: "#6ee7b7" },
+  TRAVEL:       { bg: "rgba(99,102,241,0.10)", color: "#4338ca",  dark_bg: "rgba(99,102,241,0.18)", dark_color: "#818cf8" },
+  OTHER:        { bg: "rgba(107,114,128,0.10)",color: "#374151",  dark_bg: "rgba(107,114,128,0.18)",dark_color: "#9ca3af" },
+};
+
+function catStyle(cat, isDark) {
+  const c = CATEGORY_COLORS[cat] || CATEGORY_COLORS.OTHER;
+  return {
+    background: isDark ? c.dark_bg : c.bg,
+    color: isDark ? c.dark_color : c.color,
+  };
+}
+
+/* ─── Notification component ─── */
+function Notification({ message, type, onClose }) {
+  if (!message) return null;
+  const isError = type === "error";
+  return (
+    <div style={{
+      position: "fixed", top: 80, right: 24, zIndex: 9999,
+      maxWidth: 400, minWidth: 300,
+      background: isError ? "rgba(220,38,38,0.96)" : "rgba(5,150,105,0.96)",
+      backdropFilter: "blur(12px)",
+      color: "#fff",
+      borderRadius: 12,
+      padding: "14px 18px 14px 16px",
+      boxShadow: "0 8px 32px rgba(0,0,0,0.28)",
+      display: "flex", alignItems: "flex-start", gap: 12,
+      animation: "slideInRight 0.3s ease",
+    }}>
+      <span style={{ fontSize: 20, flexShrink: 0, marginTop: 1 }}>{isError ? "⚠️" : "✓"}</span>
+      <div style={{ flex: 1, fontSize: "0.88rem", lineHeight: 1.5, fontFamily: "'Manrope',sans-serif" }}>
+        {message}
+      </div>
+      <button onClick={onClose} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.7)", cursor: "pointer", fontSize: 18, flexShrink: 0, padding: 0, lineHeight: 1 }}>×</button>
+    </div>
+  );
+}
+
+/* ─── Biller card ─── */
+function BillerCard({ biller, selected, onSelect, isDark }) {
+  const vis = getBillerVisual(biller.code, biller.name);
+  const catC = CATEGORY_COLORS[biller.category] || CATEGORY_COLORS.OTHER;
+  return (
+    <button
+      onClick={() => onSelect(biller)}
+      style={{
+        display: "flex", flexDirection: "column", alignItems: "flex-start",
+        gap: 0, padding: 0, border: "none", background: "none",
+        cursor: "pointer", width: "100%", textAlign: "left",
+        outline: "none",
+      }}
+      aria-label={`Select ${biller.name}`}
+    >
+      <div style={{
+        width: "100%", borderRadius: 14, overflow: "hidden",
+        border: selected
+          ? "2.5px solid var(--ff-accent, #1d4ed8)"
+          : "2px solid " + (isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.07)"),
+        boxShadow: selected
+          ? "0 0 0 3px rgba(29,78,216,0.16), 0 4px 16px rgba(0,0,0,0.12)"
+          : "0 2px 8px rgba(0,0,0,0.06)",
+        transition: "all 0.2s ease",
+        transform: selected ? "translateY(-2px)" : "none",
+      }}>
+        {/* Branded top section */}
+        <div style={{
+          background: vis.bg,
+          padding: "16px 16px 12px",
+          display: "flex", alignItems: "center", justifyContent: "space-between",
+        }}>
+          <div>{vis.icon}</div>
+          {selected && (
+            <div style={{
+              width: 22, height: 22, borderRadius: "50%",
+              background: "#fff", display: "flex", alignItems: "center", justifyContent: "center",
+              fontSize: 13, color: "#1d4ed8", fontWeight: 800, flexShrink: 0,
+            }}>✓</div>
+          )}
+        </div>
+
+        {/* Info section */}
+        <div style={{
+          padding: "12px 14px 14px",
+          background: isDark ? "var(--ff-card,#111827)" : "#fff",
+        }}>
+          <div style={{
+            fontFamily: "'Plus Jakarta Sans','Manrope',sans-serif",
+            fontWeight: 700, fontSize: "0.84rem",
+            color: isDark ? "#f1f5f9" : "#0f172a",
+            marginBottom: 4, lineHeight: 1.3,
+          }}>{biller.name}</div>
+          <div style={{
+            display: "inline-flex", alignItems: "center",
+            padding: "2px 8px", borderRadius: 40,
+            fontSize: "0.65rem", fontWeight: 700, letterSpacing: "0.08em",
+            background: isDark ? catC.dark_bg : catC.bg,
+            color: isDark ? catC.dark_color : catC.color,
+          }}>
+            {CATEGORY_LABELS[biller.category] || biller.category}
+          </div>
+          {biller.description && (
+            <p style={{
+              fontSize: "0.72rem", lineHeight: 1.45,
+              color: isDark ? "#94a3b8" : "#64748b",
+              margin: "8px 0 0", display: "-webkit-box",
+              WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden",
+            }}>{biller.description}</p>
+          )}
+        </div>
+      </div>
+    </button>
+  );
+}
+
+/* ─── StatusBadge ─── */
+function StatusBadge({ status }) {
+  const map = {
+    SUCCESS:   { bg: "rgba(16,185,129,0.12)", color: "#059669" },
+    FAILED:    { bg: "rgba(239,68,68,0.12)",  color: "#dc2626" },
+    PENDING:   { bg: "rgba(245,158,11,0.12)", color: "#b45309" },
+    ACTIVE:    { bg: "rgba(16,185,129,0.12)", color: "#059669" },
+    PAUSED:    { bg: "rgba(245,158,11,0.12)", color: "#b45309" },
+    CANCELLED: { bg: "rgba(107,114,128,0.12)",color: "#6b7280" },
+    COMPLETED: { bg: "rgba(59,130,246,0.10)", color: "#1d4ed8" },
+  };
+  const s = map[status] || map.PENDING;
+  return (
+    <span style={{
+      display: "inline-flex", alignItems: "center", gap: 4,
+      padding: "3px 10px", borderRadius: 40,
+      background: s.bg, color: s.color,
+      fontSize: "0.72rem", fontWeight: 700, letterSpacing: "0.06em",
+    }}>
+      <span style={{ width: 5, height: 5, borderRadius: "50%", background: s.color }}/>
+      {status}
+    </span>
+  );
+}
+
+/* ────────────────────────────────────────
+   Initial form state
+   ──────────────────────────────────────── */
+const EMPTY_PAY_FORM = { accountId: "", billerId: "", consumerNumber: "", amount: "", notes: "" };
+const EMPTY_SCHED_FORM = {
+  accountId: "", billerId: "", consumerNumber: "", amount: "",
+  frequency: "MONTHLY", startDate: "", endDate: "",
+  autoPay: true, reminderDaysBefore: 2, notes: "",
+};
+
+/* ════════════════════════════════════════
+   MAIN COMPONENT
+   ════════════════════════════════════════ */
+export default function Payments({ customerId }) {
+  const navigate = useNavigate();
+  const logout = () => { clearSession(); navigate("/login"); };
+
+  const isDark = document.documentElement.getAttribute("data-pub-theme") === "dark";
+
+  const [billers, setBillers]               = useState([]);
+  const [accounts, setAccounts]             = useState([]);
+  const [scheduledPayments, setScheduled]   = useState([]);
+  const [paymentsDueSoon, setDueSoon]       = useState([]);
+  const [paymentHistory, setHistory]        = useState([]);
+  const [selectedBiller, setSelectedBiller] = useState(null);
+  const [catFilter, setCatFilter]           = useState("ALL");
+  const [billerSearch, setBillerSearch]     = useState("");
+  const [activeTab, setActiveTab]           = useState("pay"); // pay | schedule
+  const [notification, setNotification]     = useState({ message: "", type: "success" });
+  const [loading, setLoading]               = useState(false);
+  const [payForm, setPayForm]               = useState(EMPTY_PAY_FORM);
+  const [schedForm, setSchedForm]           = useState(EMPTY_SCHED_FORM);
+
+  const notifTimeout = useRef(null);
+
+  const notify = (message, type = "success") => {
+    setNotification({ message, type });
+    clearTimeout(notifTimeout.current);
+    notifTimeout.current = setTimeout(() => setNotification({ message: "", type: "success" }), 5500);
+  };
+
+  /* ─── Fetch functions ─── */
+  const loadBillers = async () => {
+    const data = await request("/api/payments/billers");
+    setBillers(Array.isArray(data) ? data : []);
+  };
+  const loadAccounts = async () => {
+    if (!customerId) return;
+    const data = await request(`/api/accounts/customer/${customerId}`);
+    setAccounts(Array.isArray(data) ? data : []);
+  };
+  const loadScheduled = async () => {
+    if (!customerId) return;
+    const data = await request(`/api/payments/scheduled/${customerId}`);
+    setScheduled(Array.isArray(data) ? data : []);
+  };
+  const loadDueSoon = async () => {
+    if (!customerId) return;
+    const data = await request(`/api/payments/scheduled/${customerId}/due-soon`);
+    setDueSoon(Array.isArray(data) ? data : []);
+  };
+  const loadHistory = async () => {
+    if (!customerId) return;
+    const data = await request(`/api/payments/history/${customerId}`);
+    setHistory(Array.isArray(data) ? data : []);
+  };
+
+  useEffect(() => { loadBillers().catch(e => notify(e.message, "error")); }, []);
+  useEffect(() => {
+    if (customerId) {
+      loadAccounts().catch(e => notify(e.message, "error"));
+      loadScheduled().catch(e => notify(e.message, "error"));
+      loadDueSoon().catch(e => notify(e.message, "error"));
+      loadHistory().catch(e => notify(e.message, "error"));
+    }
+  }, [customerId]);
+
+  /* Auto-fill defaults */
+  useEffect(() => {
+    if (accounts.length > 0) {
+      setPayForm(p => ({ ...p, accountId: p.accountId || String(accounts[0].accountId) }));
+      setSchedForm(p => ({ ...p, accountId: p.accountId || String(accounts[0].accountId) }));
+    }
+  }, [accounts]);
+
+  useEffect(() => {
+    if (selectedBiller) {
+      setPayForm(p => ({ ...p, billerId: String(selectedBiller.billerId) }));
+      setSchedForm(p => ({ ...p, billerId: String(selectedBiller.billerId) }));
+    }
+  }, [selectedBiller]);
+
+  /* Derived biller list */
+  const categories = useMemo(() => {
+    const cats = ["ALL", ...new Set(billers.map(b => b.category))];
+    return cats;
+  }, [billers]);
+
+  const filteredBillers = useMemo(() => {
+    return billers.filter(b => {
+      const matchCat = catFilter === "ALL" || b.category === catFilter;
+      const matchSearch = !billerSearch || b.name.toLowerCase().includes(billerSearch.toLowerCase());
+      return matchCat && matchSearch;
+    });
+  }, [billers, catFilter, billerSearch]);
+
+  const selectedAccount = accounts.find(a => String(a.accountId) === String(payForm.accountId));
+  const selectedAccountSched = accounts.find(a => String(a.accountId) === String(schedForm.accountId));
+
+  /* ─── Actions ─── */
+  const payBill = async () => {
+    if (!payForm.accountId || !payForm.billerId || !payForm.consumerNumber || !payForm.amount) {
+      notify("Please fill in all required fields.", "error"); return;
+    }
+    try {
+      setLoading(true);
+      const data = await request(`/api/payments/pay/${customerId}`, "POST", {
+        accountId: Number(payForm.accountId),
+        billerId: Number(payForm.billerId),
+        consumerNumber: payForm.consumerNumber,
+        amount: Number(payForm.amount),
+        notes: payForm.notes,
+      });
+      notify(`✓ Bill paid successfully! Reference: ${data.referenceNumber}`, "success");
+      setPayForm(EMPTY_PAY_FORM);
+      await Promise.all([loadScheduled(), loadDueSoon(), loadHistory(), loadAccounts()]);
+    } catch (e) {
+      notify(e.message, "error");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const createSchedule = async () => {
+    if (!schedForm.accountId || !schedForm.billerId || !schedForm.consumerNumber || !schedForm.amount || !schedForm.startDate) {
+      notify("Please fill in all required fields.", "error"); return;
+    }
+    try {
+      setLoading(true);
+      const data = await request(`/api/payments/scheduled/${customerId}`, "POST", {
+        accountId: Number(schedForm.accountId),
+        billerId: Number(schedForm.billerId),
+        consumerNumber: schedForm.consumerNumber,
+        amount: Number(schedForm.amount),
+        frequency: schedForm.frequency,
+        startDate: schedForm.startDate,
+        endDate: schedForm.endDate || null,
+        autoPay: Boolean(schedForm.autoPay),
+        reminderDaysBefore: Number(schedForm.reminderDaysBefore || 2),
+        notes: schedForm.notes,
+      });
+      notify(`✓ Scheduled payment created. Next: ${data.nextExecutionDate}`, "success");
+      setSchedForm(EMPTY_SCHED_FORM);
+      await Promise.all([loadScheduled(), loadDueSoon()]);
+    } catch (e) {
+      notify(e.message, "error");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const cancelSchedule = async (id) => {
+    try {
+      setLoading(true);
+      await request(`/api/payments/scheduled/${id}`, "DELETE");
+      notify("Scheduled payment cancelled.", "success");
+      await Promise.all([loadScheduled(), loadDueSoon()]);
+    } catch (e) { notify(e.message, "error"); } finally { setLoading(false); }
+  };
+
+  const pauseSchedule = async (id) => {
+    try {
+      setLoading(true);
+      await request(`/api/payments/scheduled/${id}/pause`, "POST");
+      notify("Payment paused.", "success");
+      await loadScheduled();
+    } catch (e) { notify(e.message, "error"); } finally { setLoading(false); }
+  };
+
+  const resumeSchedule = async (id) => {
+    try {
+      setLoading(true);
+      await request(`/api/payments/scheduled/${id}/resume`, "POST");
+      notify("Payment resumed.", "success");
+      await loadScheduled();
+    } catch (e) { notify(e.message, "error"); } finally { setLoading(false); }
+  };
+
+  /* ─── Shared CSS-var surfaces ─── */
+  const surface = "var(--ff-card,#fff)";
+  const border = "var(--ff-border,#e2e8f0)";
+  const textPrimary = "var(--ff-text,#111827)";
+  const textSub = "var(--ff-sub,#6b7280)";
+  const accent = "var(--ff-accent,#1d4ed8)";
+
+  /* ══════════════════════════════════════════════
+     RENDER
+     ══════════════════════════════════════════════ */
+  return (
+    <div className="home-shell">
+      <Navbar activeTab="payments" onLogout={logout} />
+
+      {/* Toast notification */}
+      <Notification message={notification.message} type={notification.type} onClose={() => setNotification({ message: "" })} />
+
+      {/* ── Hero ── */}
+      <section style={{
+        background: "linear-gradient(135deg,#0f172a 0%,#1e3a5f 55%,#1e3a5f 100%)",
+        padding: "56px 48px 48px", display: "grid",
+        gridTemplateColumns: "1fr auto", gap: 40, alignItems: "center",
+        position: "relative", overflow: "hidden",
+      }}>
+        <div aria-hidden style={{
+          position: "absolute", inset: 0, opacity: 0.07,
+          backgroundImage: "repeating-linear-gradient(45deg,#fff 0px,#fff 1px,transparent 1px,transparent 32px)",
+          pointerEvents: "none",
+        }}/>
+        <div style={{ position: "relative", zIndex: 1 }}>
+          <p style={{ color: "rgba(255,255,255,0.6)", fontSize: "0.72rem", fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 10 }}>
+            Pay &amp; Transfer
+          </p>
+          <h1 style={{
+            fontFamily: "'Plus Jakarta Sans','Manrope',sans-serif",
+            fontSize: "clamp(1.6rem,3vw,2.6rem)", fontWeight: 800,
+            color: "#fff", margin: "0 0 12px", lineHeight: 1.15,
+          }}>
+            Bills, Billers &amp; Autopay
+          </h1>
+          <p style={{ color: "rgba(255,255,255,0.72)", maxWidth: 520, fontSize: "1rem", lineHeight: 1.55, margin: "0 0 28px" }}>
+            Pay electricity, mobile, DTH, OTT and tax bills instantly. Set up autopay so you never miss a due date.
+          </p>
+          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+            {[
+              { val: billers.length, label: "Registered billers" },
+              { val: scheduledPayments.length, label: "Scheduled payments" },
+              { val: paymentsDueSoon.length, label: "Due in 48 hrs" },
+              { val: paymentHistory.length, label: "Payments made" },
+            ].map(({ val, label }) => (
+              <div key={label} style={{
+                padding: "10px 18px", borderRadius: 10,
+                background: "rgba(255,255,255,0.08)", backdropFilter: "blur(8px)",
+                border: "1px solid rgba(255,255,255,0.12)",
+                color: "#fff", textAlign: "center",
+              }}>
+                <div style={{ fontSize: "1.5rem", fontWeight: 800 }}>{val}</div>
+                <div style={{ fontSize: "0.7rem", color: "rgba(255,255,255,0.6)", letterSpacing: "0.08em" }}>{label.toUpperCase()}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+        {/* Hero decorative icon */}
+        <div aria-hidden style={{ position: "relative", zIndex: 1, opacity: 0.18 }}>
+          <svg viewBox="0 0 120 120" style={{ width: 120, height: 120 }} fill="none">
+            <circle cx="60" cy="60" r="58" stroke="#fff" strokeWidth="2"/>
+            <rect x="24" y="38" width="72" height="45" rx="5" stroke="#fff" strokeWidth="2.5" fill="none"/>
+            <line x1="24" y1="52" x2="96" y2="52" stroke="#fff" strokeWidth="2"/>
+            <rect x="30" y="60" width="18" height="12" rx="2" fill="#fff" fillOpacity="0.5"/>
+            <rect x="56" y="60" width="11" height="12" rx="2" fill="#fff" fillOpacity="0.3"/>
+            <rect x="74" y="60" width="11" height="12" rx="2" fill="#fff" fillOpacity="0.3"/>
+          </svg>
+        </div>
+      </section>
+
+      {/* ── Biller Gallery ── */}
+      <section style={{ padding: "48px 38px 0" }}>
+        <div style={{ marginBottom: 28 }}>
+          <p className="kicker">Biller Directory</p>
+          <h2 style={{ fontFamily: "'Plus Jakarta Sans','Manrope',sans-serif", marginBottom: 20 }}>Choose a Biller</h2>
+
+          {/* Category filter pills */}
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
+            {categories.map(cat => (
+              <button
+                key={cat}
+                onClick={() => setCatFilter(cat)}
+                style={{
+                  padding: "6px 14px", borderRadius: 40, border: "none", cursor: "pointer",
+                  fontFamily: "'Plus Jakarta Sans',sans-serif", fontWeight: 600, fontSize: "0.78rem",
+                  transition: "all 0.18s",
+                  background: catFilter === cat ? accent : (isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.05)"),
+                  color: catFilter === cat ? "#fff" : textSub,
+                  outline: catFilter === cat ? "none" : undefined,
+                }}
+              >
+                {cat === "ALL" ? "All Billers" : (CATEGORY_LABELS[cat] || cat)}
+              </button>
+            ))}
+          </div>
+
+          {/* Search */}
+          <input
+            value={billerSearch}
+            onChange={e => setBillerSearch(e.target.value)}
+            placeholder="Search billers…"
+            style={{
+              display: "block", width: "100%", maxWidth: 360,
+              padding: "9px 14px", borderRadius: 8,
+              border: "1px solid " + border,
+              background: surface, color: textPrimary,
+              fontFamily: "'Manrope',sans-serif", fontSize: "0.88rem",
+              outline: "none", boxSizing: "border-box",
+            }}
+          />
+        </div>
+
+        {/* Biller grid */}
+        <div style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fill,minmax(170px,1fr))",
+          gap: 16,
+          paddingBottom: 40,
+        }}>
+          {filteredBillers.length > 0 ? filteredBillers.map(b => (
+            <BillerCard
+              key={b.billerId}
+              biller={b}
+              selected={selectedBiller?.billerId === b.billerId}
+              onSelect={biller => {
+                setSelectedBiller(biller);
+                setPayForm(p => ({ ...p, billerId: String(biller.billerId) }));
+                setSchedForm(p => ({ ...p, billerId: String(biller.billerId) }));
+                document.getElementById("payment-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
+              isDark={isDark}
+            />
+          )) : (
+            <p style={{ color: textSub, gridColumn: "1/-1" }}>No billers found.</p>
+          )}
+        </div>
+      </section>
+
+      {/* ── Payment Form ── */}
+      <section id="payment-form" style={{ padding: "0 38px 56px" }}>
+        {/* Tab toggle */}
+        <div style={{
+          display: "inline-flex", background: isDark ? "rgba(255,255,255,0.06)" : "#f1f5f9",
+          borderRadius: 12, padding: 4, marginBottom: 28, gap: 4,
+        }}>
+          {[["pay","Pay Now"], ["schedule","Schedule / Autopay"]].map(([t, label]) => (
+            <button key={t} onClick={() => setActiveTab(t)} style={{
+              padding: "8px 20px", borderRadius: 9, border: "none", cursor: "pointer",
+              fontFamily: "'Plus Jakarta Sans',sans-serif", fontWeight: 600, fontSize: "0.84rem",
+              background: activeTab === t ? (isDark ? "#1e3a5f" : "#fff") : "transparent",
+              color: activeTab === t ? (isDark ? "#fff" : "#1d4ed8") : textSub,
+              boxShadow: activeTab === t ? "0 1px 6px rgba(0,0,0,0.1)" : "none",
+              transition: "all 0.18s",
+            }}>{label}</button>
+          ))}
+        </div>
+
+        <div style={{
+          display: "grid", gridTemplateColumns: "1fr 1fr", gap: 32, alignItems: "start",
+        }} className="payments-form-grid">
+
+          {/* ── SELECTED BILLER PREVIEW ── */}
+          <div>
+            <h3 style={{
+              fontFamily: "'Plus Jakarta Sans','Manrope',sans-serif",
+              fontSize: "1.05rem", fontWeight: 700, marginBottom: 16, color: textPrimary,
+            }}>
+              {selectedBiller ? "Selected Biller" : "No Biller Selected"}
+            </h3>
+            {selectedBiller ? (() => {
+              const vis = getBillerVisual(selectedBiller.code, selectedBiller.name);
+              return (
+                <div style={{
+                  borderRadius: 16, overflow: "hidden",
+                  border: "1px solid " + border,
+                  boxShadow: "0 4px 20px rgba(0,0,0,0.08)",
+                }}>
+                  {/* Branded header */}
+                  <div style={{ background: vis.bg, padding: "24px 24px 20px", display: "flex", alignItems: "center", gap: 16 }}>
+                    {vis.icon}
+                    <div>
+                      <div style={{ color: vis.fg, fontFamily: "'Plus Jakarta Sans',sans-serif", fontSize: "1.1rem", fontWeight: 800, letterSpacing: "-0.01em" }}>
+                        {selectedBiller.name}
+                      </div>
+                      <div style={{ color: "rgba(255,255,255,0.7)", fontSize: "0.72rem", marginTop: 2 }}>
+                        {CATEGORY_LABELS[selectedBiller.category] || selectedBiller.category}
+                      </div>
+                    </div>
+                  </div>
+                  {/* Details */}
+                  <div style={{ padding: "16px 20px", background: surface }}>
+                    {selectedBiller.description && (
+                      <p style={{ fontSize: "0.83rem", color: textSub, lineHeight: 1.55, margin: "0 0 12px" }}>
+                        {selectedBiller.description}
+                      </p>
+                    )}
+                    <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+                      <div>
+                        <div style={{ fontSize: "0.66rem", color: textSub, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 2 }}>Input Label</div>
+                        <div style={{ fontSize: "0.82rem", fontWeight: 600, color: textPrimary }}>{selectedBiller.inputLabel}</div>
+                      </div>
+                      <div>
+                        <div style={{ fontSize: "0.66rem", color: textSub, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 2 }}>Code</div>
+                        <div style={{ fontSize: "0.82rem", fontWeight: 600, color: textPrimary, fontFamily: "monospace" }}>{selectedBiller.code}</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })() : (
+              <div style={{
+                borderRadius: 16, border: "2px dashed " + border,
+                padding: "40px 24px", textAlign: "center",
+                color: textSub, fontSize: "0.88rem",
+              }}>
+                <div style={{ fontSize: 36, marginBottom: 12, opacity: 0.4 }}>🏢</div>
+                Select a biller from the gallery above to proceed
+              </div>
+            )}
+          </div>
+
+          {/* ── FORM SIDE ── */}
+          <div>
+            {activeTab === "pay" ? (
+              <div className="ff-form">
+                <h3 style={{ fontFamily: "'Plus Jakarta Sans','Manrope',sans-serif", fontSize: "1.05rem", fontWeight: 700, marginBottom: 16, color: textPrimary }}>
+                  Pay Bill Now
+                </h3>
+
+                <div className="ff-field">
+                  <label className="ff-label">Debit Account <span className="ff-required">*</span></label>
+                  <select className="ff-select" value={payForm.accountId} onChange={e => setPayForm(p => ({ ...p, accountId: e.target.value }))}>
+                    <option value="">— Select account —</option>
+                    {accounts.map(a => (
+                      <option key={a.accountId} value={a.accountId}>
+                        {a.accountType} · {a.accountNumber} · ₹{Number(a.balance || 0).toLocaleString("en-IN")}
+                      </option>
+                    ))}
+                  </select>
+                  {selectedAccount && (
+                    <div className="ff-account-preview">
+                      <div>
+                        <div className="ff-acc-type">{selectedAccount.accountType}</div>
+                        <div className="ff-acc-num">{selectedAccount.accountNumber}</div>
+                      </div>
+                      <div className="ff-acc-bal">₹{Number(selectedAccount.balance || 0).toLocaleString("en-IN")}</div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="ff-field">
+                  <label className="ff-label">Biller <span className="ff-required">*</span></label>
+                  <select className="ff-select" value={payForm.billerId} onChange={e => {
+                    const b = billers.find(b => String(b.billerId) === e.target.value);
+                    if (b) { setSelectedBiller(b); }
+                    setPayForm(p => ({ ...p, billerId: e.target.value }));
+                  }}>
+                    <option value="">— Select biller —</option>
+                    {billers.map(b => (
+                      <option key={b.billerId} value={b.billerId}>{b.name} — {CATEGORY_LABELS[b.category] || b.category}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="ff-field">
+                  <label className="ff-label">
+                    {billers.find(b => String(b.billerId) === String(payForm.billerId))?.inputLabel || "Consumer / Account Number"}
+                    <span className="ff-required"> *</span>
+                  </label>
+                  <input className="ff-input" value={payForm.consumerNumber}
+                    onChange={e => setPayForm(p => ({ ...p, consumerNumber: e.target.value }))}
+                    placeholder="Your registered ID with this biller"
+                    autoComplete="off"
+                  />
+                  <span className="ff-hint">E.g. mobile number, meter no., customer ID</span>
+                </div>
+
+                <div className="ff-field">
+                  <label className="ff-label">Amount <span className="ff-required">*</span></label>
+                  <div className="ff-amount-wrap">
+                    <span className="ff-currency">₹</span>
+                    <input className="ff-input ff-amount-input" type="number" min="1" step="0.01"
+                      value={payForm.amount} onChange={e => setPayForm(p => ({ ...p, amount: e.target.value }))}
+                      placeholder="0.00"
+                    />
+                  </div>
+                </div>
+
+                <div className="ff-field">
+                  <label className="ff-label">Remarks <span className="ff-optional">(optional)</span></label>
+                  <input className="ff-input" value={payForm.notes}
+                    onChange={e => setPayForm(p => ({ ...p, notes: e.target.value }))}
+                    placeholder="e.g. February electricity bill"
+                  />
+                </div>
+
+                <button className="ff-submit" onClick={payBill} disabled={loading} style={{ marginTop: 8 }}>
+                  {loading ? "Processing…" : "Pay Bill Now →"}
+                </button>
+              </div>
+            ) : (
+              <div className="ff-form">
+                <h3 style={{ fontFamily: "'Plus Jakarta Sans','Manrope',sans-serif", fontSize: "1.05rem", fontWeight: 700, marginBottom: 16, color: textPrimary }}>
+                  Create Scheduled / Autopay
+                </h3>
+
+                <div className="ff-field">
+                  <label className="ff-label">Debit Account <span className="ff-required">*</span></label>
+                  <select className="ff-select" value={schedForm.accountId} onChange={e => setSchedForm(p => ({ ...p, accountId: e.target.value }))}>
+                    <option value="">— Select account —</option>
+                    {accounts.map(a => (
+                      <option key={a.accountId} value={a.accountId}>
+                        {a.accountType} · {a.accountNumber} · ₹{Number(a.balance || 0).toLocaleString("en-IN")}
+                      </option>
+                    ))}
+                  </select>
+                  {selectedAccountSched && (
+                    <div className="ff-account-preview">
+                      <div>
+                        <div className="ff-acc-type">{selectedAccountSched.accountType}</div>
+                        <div className="ff-acc-num">{selectedAccountSched.accountNumber}</div>
+                      </div>
+                      <div className="ff-acc-bal">₹{Number(selectedAccountSched.balance || 0).toLocaleString("en-IN")}</div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="ff-field">
+                  <label className="ff-label">Biller <span className="ff-required">*</span></label>
+                  <select className="ff-select" value={schedForm.billerId} onChange={e => {
+                    const b = billers.find(b => String(b.billerId) === e.target.value);
+                    if (b) setSelectedBiller(b);
+                    setSchedForm(p => ({ ...p, billerId: e.target.value }));
+                  }}>
+                    <option value="">— Select biller —</option>
+                    {billers.map(b => (
+                      <option key={b.billerId} value={b.billerId}>{b.name} — {CATEGORY_LABELS[b.category] || b.category}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="ff-field">
+                  <label className="ff-label">Consumer / Account Number <span className="ff-required">*</span></label>
+                  <input className="ff-input" value={schedForm.consumerNumber}
+                    onChange={e => setSchedForm(p => ({ ...p, consumerNumber: e.target.value }))}
+                    placeholder="Your registered consumer ID"
+                    autoComplete="off"
+                  />
+                </div>
+
+                <div className="ff-field">
+                  <label className="ff-label">Amount per Payment <span className="ff-required">*</span></label>
+                  <div className="ff-amount-wrap">
+                    <span className="ff-currency">₹</span>
+                    <input className="ff-input ff-amount-input" type="number" min="1" step="0.01"
+                      value={schedForm.amount} onChange={e => setSchedForm(p => ({ ...p, amount: e.target.value }))}
+                      placeholder="0.00"
+                    />
+                  </div>
+                </div>
+
+                <div className="ff-row">
+                  <div className="ff-field">
+                    <label className="ff-label">Frequency <span className="ff-required">*</span></label>
+                    <select className="ff-select" value={schedForm.frequency} onChange={e => setSchedForm(p => ({ ...p, frequency: e.target.value }))}>
+                      <option value="ONE_TIME">One Time</option>
+                      <option value="WEEKLY">Weekly</option>
+                      <option value="MONTHLY">Monthly</option>
+                      <option value="QUARTERLY">Quarterly</option>
+                      <option value="YEARLY">Yearly</option>
+                    </select>
+                  </div>
+                  <div className="ff-field">
+                    <label className="ff-label">Reminder (days before)</label>
+                    <input className="ff-input" type="number" min="0" max="14"
+                      value={schedForm.reminderDaysBefore}
+                      onChange={e => setSchedForm(p => ({ ...p, reminderDaysBefore: e.target.value }))}
+                      placeholder="2"
+                    />
+                  </div>
+                </div>
+
+                <div className="ff-row">
+                  <div className="ff-field">
+                    <label className="ff-label">Start Date <span className="ff-required">*</span></label>
+                    <input className="ff-input" type="date"
+                      value={schedForm.startDate} onChange={e => setSchedForm(p => ({ ...p, startDate: e.target.value }))}
+                    />
+                  </div>
+                  <div className="ff-field">
+                    <label className="ff-label">End Date <span className="ff-optional">(optional)</span></label>
+                    <input className="ff-input" type="date"
+                      value={schedForm.endDate} onChange={e => setSchedForm(p => ({ ...p, endDate: e.target.value }))}
+                    />
+                  </div>
+                </div>
+
+                <div className="ff-check-field">
+                  <input type="checkbox" id="sched-autopay"
+                    checked={schedForm.autoPay} onChange={e => setSchedForm(p => ({ ...p, autoPay: e.target.checked }))}
+                  />
+                  <label className="ff-check-label" htmlFor="sched-autopay">
+                    Enable AutoPay — execute automatically on the scheduled date
+                  </label>
+                </div>
+
+                <div className="ff-field">
+                  <label className="ff-label">Notes <span className="ff-optional">(optional)</span></label>
+                  <input className="ff-input" value={schedForm.notes}
+                    onChange={e => setSchedForm(p => ({ ...p, notes: e.target.value }))}
+                    placeholder="e.g. Recurring monthly electricity bill"
+                  />
+                </div>
+
+                <button className="ff-submit" onClick={createSchedule} disabled={loading} style={{ marginTop: 8 }}>
+                  {loading ? "Saving…" : "Create Schedule →"}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Scheduled Payments ── */}
+      {scheduledPayments.length > 0 && (
+        <section style={{ padding: "0 38px 56px" }}>
+          <div style={{ marginBottom: 20 }}>
+            <p className="kicker">Autopay Register</p>
+            <h2 style={{ fontFamily: "'Plus Jakarta Sans','Manrope',sans-serif" }}>Scheduled Payments</h2>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {scheduledPayments.map(item => {
+              const vis = getBillerVisual(item.billerName, item.billerName);
+              return (
+                <div key={item.scheduledPaymentId} style={{
+                  display: "grid", gridTemplateColumns: "auto 1fr auto auto",
+                  gap: 16, alignItems: "center",
+                  padding: "16px 20px", borderRadius: 14,
+                  background: surface, border: "1px solid " + border,
+                  boxShadow: "0 2px 8px rgba(0,0,0,0.05)",
+                }}>
+                  {/* Brand icon */}
+                  <div style={{
+                    width: 44, height: 44, borderRadius: 10,
+                    background: vis.bg, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
+                  }}>
+                    {vis.icon && <div style={{ transform: "scale(0.7)", transformOrigin: "center" }}>{vis.icon}</div>}
+                  </div>
+                  {/* Info */}
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: "0.9rem", color: textPrimary, marginBottom: 4, fontFamily: "'Plus Jakarta Sans',sans-serif" }}>
+                      {item.billerName}
+                    </div>
+                    <div style={{ fontSize: "0.78rem", color: textSub, display: "flex", gap: 12 }}>
+                      <span>{item.frequency}</span>
+                      <span>·</span>
+                      <span>Next: {item.nextExecutionDate}</span>
+                      <span>·</span>
+                      <span>Consumer: {item.consumerNumber}</span>
+                    </div>
+                  </div>
+                  {/* Amount + status */}
+                  <div style={{ textAlign: "right" }}>
+                    <div style={{ fontFamily: "monospace", fontWeight: 700, fontSize: "1rem", color: textPrimary }}>
+                      ₹{Number(item.amount || 0).toLocaleString("en-IN")}
+                    </div>
+                    <StatusBadge status={item.status} />
+                  </div>
+                  {/* Actions */}
+                  <div style={{ display: "flex", gap: 6 }}>
+                    {item.status === "ACTIVE" && (
+                      <button onClick={() => pauseSchedule(item.scheduledPaymentId)} style={{
+                        padding: "6px 12px", borderRadius: 7, border: "1px solid " + border,
+                        background: "transparent", color: textSub, fontSize: "0.76rem", cursor: "pointer", fontWeight: 600,
+                      }}>Pause</button>
+                    )}
+                    {item.status === "PAUSED" && (
+                      <button onClick={() => resumeSchedule(item.scheduledPaymentId)} style={{
+                        padding: "6px 12px", borderRadius: 7, border: "none",
+                        background: "#059669", color: "#fff", fontSize: "0.76rem", cursor: "pointer", fontWeight: 600,
+                      }}>Resume</button>
+                    )}
+                    {item.status !== "CANCELLED" && (
+                      <button onClick={() => cancelSchedule(item.scheduledPaymentId)} style={{
+                        padding: "6px 12px", borderRadius: 7, border: "1px solid rgba(239,68,68,0.3)",
+                        background: "transparent", color: "#dc2626", fontSize: "0.76rem", cursor: "pointer", fontWeight: 600,
+                      }}>Cancel</button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* ── Due Soon ── */}
+      {paymentsDueSoon.length > 0 && (
+        <section style={{ padding: "0 38px 56px" }}>
+          <div style={{ marginBottom: 16 }}>
+            <p className="kicker">Upcoming</p>
+            <h2 style={{ fontFamily: "'Plus Jakarta Sans','Manrope',sans-serif" }}>Due in Next 48 Hours</h2>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {paymentsDueSoon.map(item => (
+              <div key={item.scheduledPaymentId} style={{
+                display: "flex", alignItems: "center", justifyContent: "space-between",
+                padding: "14px 20px", borderRadius: 12,
+                background: "rgba(245,158,11,0.08)",
+                border: "1px solid rgba(245,158,11,0.22)",
+              }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <span style={{ fontSize: 20 }}>⏰</span>
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: "0.88rem", color: textPrimary }}>{item.billerName}</div>
+                    <div style={{ fontSize: "0.75rem", color: textSub }}>Due: {item.nextExecutionDate} · Consumer: {item.consumerNumber}</div>
+                  </div>
+                </div>
+                <div style={{ fontWeight: 700, fontFamily: "monospace", fontSize: "1rem", color: "#b45309" }}>
+                  ₹{Number(item.amount || 0).toLocaleString("en-IN")}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* ── Payment History ── */}
+      <section style={{ padding: "0 38px 64px" }}>
+        <div style={{ marginBottom: 20 }}>
+          <p className="kicker">Transaction Ledger</p>
+          <h2 style={{ fontFamily: "'Plus Jakarta Sans','Manrope',sans-serif" }}>Bill Payment History</h2>
+          <p style={{ color: textSub, marginTop: 6, fontSize: "0.88rem" }}>
+            Complete record of all bill payments. Also appears in your account transaction history.
+          </p>
+        </div>
+
+        {paymentHistory.length > 0 ? (
+          <div className="dashboard-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Reference</th>
+                  <th>Biller</th>
+                  <th>Category</th>
+                  <th>Consumer #</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                {paymentHistory.slice(0, 30).map(p => (
+                  <tr key={p.paymentId}>
+                    <td style={{ fontFamily: "monospace", fontSize: "0.78rem", color: textSub }}>{p.referenceNumber}</td>
+                    <td style={{ fontWeight: 600 }}>{p.billerName}</td>
+                    <td>
+                      <span style={{
+                        padding: "2px 8px", borderRadius: 40, fontSize: "0.7rem", fontWeight: 600,
+                        ...catStyle(p.billerCategory, isDark),
+                      }}>
+                        {CATEGORY_LABELS[p.billerCategory] || p.billerCategory}
+                      </span>
+                    </td>
+                    <td style={{ fontFamily: "monospace", fontSize: "0.82rem" }}>{p.consumerNumber}</td>
+                    <td style={{ fontFamily: "monospace", fontWeight: 700 }}>₹{Number(p.amount || 0).toLocaleString("en-IN")}</td>
+                    <td><StatusBadge status={p.status} /></td>
+                    <td style={{ fontSize: "0.8rem", color: textSub }}>
+                      {p.paymentDate ? new Date(p.paymentDate).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div style={{
+            textAlign: "center", padding: "48px 24px",
+            borderRadius: 16, border: "2px dashed " + border,
+            color: textSub.replace(")", "80)"),
+          }}>
+            <div style={{ fontSize: 40, marginBottom: 12, opacity: 0.4 }}>📄</div>
+            <div style={{ fontSize: "0.9rem" }}>No bill payments yet. Pay a bill above to see your history here.</div>
+          </div>
+        )}
+      </section>
+
+      {/* ── Tips ── */}
+      <section className="home-pulse-grid" style={{ borderTop: "1px solid " + border }}>
+        <article>
+          <p className="kicker">Tip</p>
+          <h3>Pay before the due date</h3>
+          <p>Avoid late fees by scheduling payments at least 2 days before dues.</p>
+        </article>
+        <article>
+          <p className="kicker">Automation</p>
+          <h3>Set AutoPay for recurring bills</h3>
+          <p>Never miss a payment — AutoPay handles recurring bills automatically.</p>
+        </article>
+        <article>
+          <p className="kicker">Review</p>
+          <h3>Audit schedules monthly</h3>
+          <p>Cancelled subscriptions may still have active autopay rules — review regularly.</p>
+        </article>
+      </section>
+
+      <Footer />
+    </div>
+  );
+}

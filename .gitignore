@@ -1,0 +1,27 @@
+# Node (Frontend)
+node_modules/
+dist/
+build/
+.env
+
+# Java/Spring Boot (Backend)
+target/
+.gradle/
+.settings/
+.classpath
+.project
+*.class
+*.jar
+*.war
+
+# IDEs and Editors
+.metadata/
+.settings/
+.classpath
+.project
+.vscode/
+.idea/
+
+# OS Files
+.DS_Store
+Thumbs.db

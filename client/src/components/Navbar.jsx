@@ -1,0 +1,82 @@
+import { Link, useNavigate } from "react-router-dom";
+import ThemeToggle from "./ThemeToggle";
+
+const primaryTabs = [
+  { key: "premier", label: "Premier Hub", path: "/premier" },
+  { key: "dashboard", label: "Dashboard", path: "/dashboard" },
+  { key: "accounts", label: "Accounts", path: "/accounts" },
+  { key: "cards", label: "Cards", path: "/cards" },
+  { key: "payments", label: "Bill Payments", path: "/payments" },
+  { key: "transfer", label: "Transfer", path: "/transfer" },
+  { key: "payees", label: "Payees", path: "/payees" },
+  { key: "insurance", label: "Insurance", path: "/insurance" },
+  { key: "investments", label: "Investments", path: "/investments" },
+  { key: "sip", label: "SIP", path: "/sip" },
+  { key: "fixedDeposits", label: "Fixed Deposits", path: "/fixed-deposits" },
+  { key: "loans", label: "Loans", path: "/loans" },
+  { key: "travel", label: "Travel", path: "/travel" },
+  { key: "rewards", label: "Rewards", path: "/rewards" },
+];
+
+const secondaryTabs = [
+  { key: "security", label: "Security", path: "/privacy" },
+  { key: "products", label: "Products", path: "/solutions" },
+  { key: "insights", label: "Insights", path: "/insights" },
+];
+
+export default function Navbar({ activeTab = "dashboard", onLogout, userName }) {
+  const navigate = useNavigate();
+
+  return (
+    <header className="workspace-nav" aria-label="Client workspace navigation">
+      <div className="workspace-nav-top">
+        <div className="workspace-nav-brand">
+          <span className="workspace-nav-mark" aria-hidden="true">◉</span>
+          <strong style={{ letterSpacing: "0.32em", fontFamily: '"Plus Jakarta Sans", sans-serif', fontWeight: 800, fontSize: 13, textTransform: "uppercase" }}>SILVERSTONE</strong>
+          <span className="workspace-brand-meta">Online Banking</span>
+        </div>
+
+        <div className="workspace-nav-meta">
+          <ThemeToggle />
+          <button type="button" className="workspace-icon-btn" aria-label="Search">Search</button>
+          <button type="button" className="workspace-icon-btn" aria-label="Notifications">Alerts</button>
+          <button
+            type="button"
+            onClick={() => navigate("/profile")}
+            className="workspace-icon-btn"
+            title={userName ? `Profile — ${userName}` : "My Profile"}
+            aria-label="My Profile"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z"/>
+            </svg>
+          </button>
+          <button type="button" className="workspace-signout" onClick={onLogout}>Sign out</button>
+        </div>
+      </div>
+
+      <nav className="workspace-nav-tabs" aria-label="Primary">
+        {primaryTabs.map((tab) => (
+          <Link
+            key={tab.key}
+            to={tab.path}
+            className={`workspace-nav-tab ${activeTab === tab.key ? "is-active" : ""}`}
+          >
+            {tab.label}
+          </Link>
+        ))}
+      </nav>
+
+      <nav className="workspace-subnav" aria-label="Secondary">
+        {secondaryTabs.map((tab) => (
+          <Link key={tab.key} to={tab.path} className="workspace-subnav-tab">
+            {tab.label}
+          </Link>
+        ))}
+        <Link to="/profile" className={`workspace-subnav-tab ${activeTab === "profile" ? "is-active" : ""}`}>
+          My Profile
+        </Link>
+      </nav>
+    </header>
+  );
+}

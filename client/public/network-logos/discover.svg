@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 80" role="img" aria-label="Discover">
+  <defs>
+    <style>
+      .disc-text { font-family: Arial, Helvetica, sans-serif; font-weight: 900; letter-spacing: -0.5px; }
+    </style>
+    <radialGradient id="discoverOrb" cx="35%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#FF6C00"/>
+      <stop offset="100%" stop-color="#FF8C00"/>
+    </radialGradient>
+  </defs>
+  <text x="8" y="55" font-size="46" fill="#221f20" class="disc-text">discover</text>
+  <circle cx="198" cy="40" r="18" fill="url(#discoverOrb)"/>
+</svg>
