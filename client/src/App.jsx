@@ -26,6 +26,11 @@ import AdminLedger from "./pages/AdminLedger";
 import AdminFraud from "./pages/AdminFraud";
 import AdminModules from "./pages/AdminModules";
 import AdminAudit from "./pages/AdminAudit";
+import AdminLoans from "./pages/AdminLoans";
+import AdminCards from "./pages/AdminCards";
+import AdminRewards from "./pages/AdminRewards";
+import AdminTravel from "./pages/AdminTravel";
+import AdminNotifications from "./pages/AdminNotifications";
 import OnboardingSetup from "./pages/OnboardingSetup";
 import Transfer from "./pages/Transfer";
 import Payees from "./pages/Payees";
@@ -877,6 +882,51 @@ export default function App() {
         element={
           <ProtectedRoute>
             <AdminAudit />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/admin/loans"
+        element={
+          <ProtectedRoute>
+            <AdminLoans />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/admin/cards"
+        element={
+          <ProtectedRoute>
+            <AdminCards />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/admin/rewards"
+        element={
+          <ProtectedRoute>
+            <AdminRewards />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/admin/travel"
+        element={
+          <ProtectedRoute>
+            <AdminTravel />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/admin/notifications"
+        element={
+          <ProtectedRoute>
+            <AdminNotifications />
           </ProtectedRoute>
         }
       />

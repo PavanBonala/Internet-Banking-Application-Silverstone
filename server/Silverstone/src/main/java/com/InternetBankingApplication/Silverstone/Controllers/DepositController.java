@@ -2,6 +2,7 @@ package com.InternetBankingApplication.Silverstone.Controllers;
 
 import java.util.List;
 
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -28,7 +29,7 @@ public class DepositController {
     @PostMapping("/fd/{customerId}")
     public ResponseEntity<FixedDepositResponseDTO> createFixedDeposit(
             @PathVariable Long customerId,
-            @RequestBody FixedDepositCreateRequestDTO request) {
+            @Valid @RequestBody FixedDepositCreateRequestDTO request) {
         return ResponseEntity.ok(fixedDepositService.createFixedDeposit(customerId, request));
     }
 
@@ -48,7 +49,7 @@ public class DepositController {
     @PostMapping("/{fdId}/withdraw")
     public ResponseEntity<FixedDepositResponseDTO> withdrawFixedDeposit(
             @PathVariable Long fdId,
-            @RequestBody FixedDepositWithdrawalRequestDTO request) {
+            @Valid @RequestBody FixedDepositWithdrawalRequestDTO request) {
         return ResponseEntity.ok(fixedDepositService.withdrawFixedDeposit(fdId, request));
     }
 }

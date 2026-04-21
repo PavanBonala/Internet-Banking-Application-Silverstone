@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
 
 import com.InternetBankingApplication.Silverstone.DTOs.SipContributionDTO;
 import com.InternetBankingApplication.Silverstone.DTOs.SipCreateRequestDTO;
@@ -28,7 +29,7 @@ public class SipController {
     @PostMapping("/create/{customerId}")
     public ResponseEntity<SipResponseDTO> createSip(
             @PathVariable Long customerId,
-            @RequestBody SipCreateRequestDTO request) {
+            @Valid @RequestBody SipCreateRequestDTO request) {
         return ResponseEntity.ok(sipService.createSip(customerId, request));
     }
 

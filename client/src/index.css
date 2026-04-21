@@ -160,6 +160,14 @@ body {
   --pub-blue-muted: rgba(29,78,216,0.08);
   --pub-green-muted: rgba(22,163,74,0.08);
   --pub-red-muted: rgba(220,38,38,0.08);
+
+  /* Rewards page tier dashboard (light mode) */
+  --rwd-card-bg: #ffffff;
+  --rwd-card-border: rgba(0,0,0,0.08);
+  --rwd-text-primary: #0a0a0a;
+  --rwd-text-muted: #6b7280;
+  --rwd-track-bg: rgba(0,0,0,0.08);
+  --rwd-stat-cell-border: rgba(0,0,0,0.06);
 }
 [data-pub-theme="dark"] {
   --pub-accent: #60a5fa;
@@ -170,6 +178,23 @@ body {
   --pub-blue-muted: rgba(96,165,250,0.08);
   --pub-green-muted: rgba(74,222,128,0.08);
   --pub-red-muted: rgba(248,113,113,0.08);
+
+  /* Rewards page tier dashboard (dark mode) */
+  --rwd-card-bg: rgba(0,0,0,0.3);
+  --rwd-card-border: rgba(255,255,255,0.1);
+  --rwd-text-primary: #ffffff;
+  --rwd-text-muted: rgba(255,255,255,0.45);
+  --rwd-track-bg: rgba(255,255,255,0.08);
+  --rwd-stat-cell-border: rgba(255,255,255,0.08);
+}
+[data-theme="dark"] {
+  /* Rewards page tier dashboard (dark mode) */
+  --rwd-card-bg: rgba(0,0,0,0.3);
+  --rwd-card-border: rgba(255,255,255,0.1);
+  --rwd-text-primary: #ffffff;
+  --rwd-text-muted: rgba(255,255,255,0.45);
+  --rwd-track-bg: rgba(255,255,255,0.08);
+  --rwd-stat-cell-border: rgba(255,255,255,0.08);
 }
 
 /* ── GLOBAL FONT OVERRIDE ── */
@@ -7223,7 +7248,7 @@ html {
   background: linear-gradient(180deg, #ffffff 0%, #f7f7f7 100%);
   border-color: #dfdfdf;
 }
-[data-pub-theme="light"] .editorial-section {
+[data-pub-theme="light"] .editorial-section:not(.dark) {
   background: #fff;
   border-color: #e8e8e8;
   color: #111;
@@ -7759,8 +7784,60 @@ html {
   color: rgba(255,255,255,0.3);
 }
 .editorial-section.alt.dark .editorial-copy label:not([class]),
-.editorial-section.dark .editorial-copy label:not([class]) {
-  color: #94a3b8;
+.editorial-section.dark .editorial-copy label {  color: rgba(255,255,255,0.7); }
+
+/* ── ff-* form classes inside dark editorial sections ─────────────── */
+.editorial-section.dark .ff-label,
+.editorial-section.alt.dark .ff-label {
+  color: rgba(255,255,255,0.7);
+}
+.editorial-section.dark .ff-optional,
+.editorial-section.alt.dark .ff-optional,
+.editorial-section.dark .ff-required,
+.editorial-section.alt.dark .ff-required {
+  color: rgba(255,255,255,0.4);
+}
+.editorial-section.dark .ff-input,
+.editorial-section.dark .ff-select,
+.editorial-section.dark .ff-textarea,
+.editorial-section.alt.dark .ff-input,
+.editorial-section.alt.dark .ff-select,
+.editorial-section.alt.dark .ff-textarea {
+  background: rgba(255,255,255,0.05);
+  border-color: rgba(255,255,255,0.12);
+  color: #f1f5f9;
+}
+.editorial-section.dark .ff-input::placeholder,
+.editorial-section.dark .ff-textarea::placeholder,
+.editorial-section.alt.dark .ff-input::placeholder,
+.editorial-section.alt.dark .ff-textarea::placeholder {
+  color: rgba(255,255,255,0.28);
+}
+.editorial-section.dark .ff-input:focus,
+.editorial-section.dark .ff-select:focus,
+.editorial-section.dark .ff-textarea:focus,
+.editorial-section.alt.dark .ff-input:focus,
+.editorial-section.alt.dark .ff-select:focus,
+.editorial-section.alt.dark .ff-textarea:focus {
+  border-color: rgba(255,255,255,0.45);
+  box-shadow: none;
+}
+.editorial-section.dark .ff-check-label,
+.editorial-section.alt.dark .ff-check-label {
+  color: rgba(255,255,255,0.6);
+}
+.editorial-section.dark .ff-product-preview,
+.editorial-section.alt.dark .ff-product-preview {
+  background: rgba(255,255,255,0.04);
+  border-color: rgba(255,255,255,0.1);
+  color: rgba(255,255,255,0.65);
+}
+/* Also fix the select arrow in dark editorial to be light */
+.editorial-section.dark .ff-select,
+.editorial-section.alt.dark .ff-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5.5 5-5.5' stroke='%2364748b' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 13px center;
 }
 
 /* -------------------------------------------------------------------

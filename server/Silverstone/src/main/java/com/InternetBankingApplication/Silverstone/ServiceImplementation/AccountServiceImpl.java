@@ -203,6 +203,13 @@ public class AccountServiceImpl implements AccountService {
         transactionRepository.save(transaction);
     }
 
+    @Override
+    public void recordTransaction(Long accountId, BigDecimal amount, TransactionType type, String description) {
+        Account account = accountRepository.findById(accountId)
+                .orElseThrow(() -> new ResourceNotFoundException("Account not found with ID: " + accountId));
+        saveTransaction(account, null, amount, type, description);
+    }
+
     private AccountResponseDTO toDto(Account account) {
         return new AccountResponseDTO(
                 account.getAccountId(),

@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import ThemeToggle from "./ThemeToggle";
 
 const primaryTabs = [
@@ -26,6 +26,13 @@ const secondaryTabs = [
 
 export default function Navbar({ activeTab = "dashboard", onLogout, userName }) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+
+  // Auto-detect active tab from current URL; fall back to the prop
+  const resolvedTab =
+    primaryTabs.find((t) => pathname === t.path || pathname.startsWith(t.path + "/"))?.key ||
+    secondaryTabs.find((t) => pathname === t.path)?.key ||
+    activeTab;
 
   return (
     <header className="workspace-nav" aria-label="Client workspace navigation">
@@ -60,7 +67,7 @@ export default function Navbar({ activeTab = "dashboard", onLogout, userName }) 
           <Link
             key={tab.key}
             to={tab.path}
-            className={`workspace-nav-tab ${activeTab === tab.key ? "is-active" : ""}`}
+            className={`workspace-nav-tab ${resolvedTab === tab.key ? "is-active" : ""}`}
           >
             {tab.label}
           </Link>
@@ -73,7 +80,7 @@ export default function Navbar({ activeTab = "dashboard", onLogout, userName }) 
             {tab.label}
           </Link>
         ))}
-        <Link to="/profile" className={`workspace-subnav-tab ${activeTab === "profile" ? "is-active" : ""}`}>
+        <Link to="/profile" className={`workspace-subnav-tab ${resolvedTab === "profile" ? "is-active" : ""}`}>
           My Profile
         </Link>
       </nav>

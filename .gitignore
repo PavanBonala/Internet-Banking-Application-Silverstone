@@ -4,6 +4,11 @@ dist/
 build/
 .env
 
+# Backup files
+*.bak
+*.orig
+*.swp
+
 # Java/Spring Boot (Backend)
 target/
 .gradle/

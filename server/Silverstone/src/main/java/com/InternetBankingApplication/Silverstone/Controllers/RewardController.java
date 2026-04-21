@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
 
 import com.InternetBankingApplication.Silverstone.DTOs.RewardAccountResponseDTO;
 import com.InternetBankingApplication.Silverstone.DTOs.RewardEarnRequestDTO;
@@ -38,7 +39,7 @@ public class RewardController {
     @PostMapping("/{customerId}")
     public ResponseEntity<RewardAccountResponseDTO> addRewardPoints(
             @PathVariable Long customerId,
-            @RequestBody RewardEarnRequestDTO request) {
+            @Valid @RequestBody RewardEarnRequestDTO request) {
         return ResponseEntity.ok(rewardService.addRewardPoints(customerId, request));
     }
 
@@ -68,7 +69,7 @@ public class RewardController {
 
     @Operation(summary = "Redeem rewards")
     @PostMapping("/redeem")
-    public ResponseEntity<RewardRedemptionResponseDTO> redeemRewards(@RequestBody RewardRedeemRequestDTO request) {
+    public ResponseEntity<RewardRedemptionResponseDTO> redeemRewards(@Valid @RequestBody RewardRedeemRequestDTO request) {
         return ResponseEntity.ok(rewardService.redeemRewards(request));
     }
 

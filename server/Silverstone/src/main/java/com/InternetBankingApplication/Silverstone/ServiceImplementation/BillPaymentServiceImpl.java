@@ -28,11 +28,13 @@ import com.InternetBankingApplication.Silverstone.Enums.ScheduledPaymentStatus;
 import com.InternetBankingApplication.Silverstone.Exceptions.AccountNotActiveException;
 import com.InternetBankingApplication.Silverstone.Exceptions.InsufficientBalanceException;
 import com.InternetBankingApplication.Silverstone.Exceptions.ResourceNotFoundException;
+import com.InternetBankingApplication.Silverstone.Enums.TransactionType;
 import com.InternetBankingApplication.Silverstone.Repositories.AccountRepository;
 import com.InternetBankingApplication.Silverstone.Repositories.BillPaymentRepository;
 import com.InternetBankingApplication.Silverstone.Repositories.BillerRepository;
 import com.InternetBankingApplication.Silverstone.Repositories.CustomerRepository;
 import com.InternetBankingApplication.Silverstone.Repositories.ScheduledPaymentRepository;
+import com.InternetBankingApplication.Silverstone.Services.AccountService;
 import com.InternetBankingApplication.Silverstone.Services.BillPaymentService;
 
 import lombok.RequiredArgsConstructor;
@@ -46,6 +48,7 @@ public class BillPaymentServiceImpl implements BillPaymentService {
     private final ScheduledPaymentRepository scheduledPaymentRepository;
     private final CustomerRepository customerRepository;
     private final AccountRepository accountRepository;
+    private final AccountService accountService;
 
     @Override
     @Transactional(readOnly = true)
@@ -107,6 +110,13 @@ public class BillPaymentServiceImpl implements BillPaymentService {
         payment.setNotes(request.getNotes());
 
         payment = billPaymentRepository.save(payment);
+
+        // ── Record transaction in ledger ────────────────────────────────────────
+        try {
+            accountService.recordTransaction(account.getAccountId(), amount, TransactionType.BILL_PAYMENT,
+                    "Bill payment: " + biller.getName() + " [" + payment.getReferenceNumber() + "]");
+        } catch (Exception ignored) {}
+
         return toBillPaymentDto(payment);
     }
 

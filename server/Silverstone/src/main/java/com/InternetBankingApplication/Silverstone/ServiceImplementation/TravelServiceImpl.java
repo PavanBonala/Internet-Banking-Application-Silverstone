@@ -16,11 +16,13 @@ import com.InternetBankingApplication.Silverstone.DTOs.TravelBookingRequestDTO;
 import com.InternetBankingApplication.Silverstone.DTOs.TravelBookingResponseDTO;
 import com.InternetBankingApplication.Silverstone.DTOs.TravelOfferResponseDTO;
 import com.InternetBankingApplication.Silverstone.DTOs.TravelCancellationRequestDTO;
+import com.InternetBankingApplication.Silverstone.DTOs.RewardEarnRequestDTO;
 import com.InternetBankingApplication.Silverstone.Entities.Account;
 import com.InternetBankingApplication.Silverstone.Entities.Customer;
 import com.InternetBankingApplication.Silverstone.Entities.TravelBooking;
 import com.InternetBankingApplication.Silverstone.Entities.TravelOffer;
 import com.InternetBankingApplication.Silverstone.Enums.AccountStatus;
+import com.InternetBankingApplication.Silverstone.Enums.RewardSourceType;
 import com.InternetBankingApplication.Silverstone.Enums.TravelBookingStatus;
 import com.InternetBankingApplication.Silverstone.Exceptions.AccountNotActiveException;
 import com.InternetBankingApplication.Silverstone.Exceptions.InsufficientBalanceException;
@@ -29,6 +31,9 @@ import com.InternetBankingApplication.Silverstone.Repositories.AccountRepository
 import com.InternetBankingApplication.Silverstone.Repositories.CustomerRepository;
 import com.InternetBankingApplication.Silverstone.Repositories.TravelBookingRepository;
 import com.InternetBankingApplication.Silverstone.Repositories.TravelOfferRepository;
+import com.InternetBankingApplication.Silverstone.Enums.TransactionType;
+import com.InternetBankingApplication.Silverstone.Services.AccountService;
+import com.InternetBankingApplication.Silverstone.Services.RewardService;
 import com.InternetBankingApplication.Silverstone.Services.TravelService;
 
 import lombok.RequiredArgsConstructor;
@@ -41,6 +46,8 @@ public class TravelServiceImpl implements TravelService {
     private final TravelBookingRepository travelBookingRepository;
     private final CustomerRepository customerRepository;
     private final AccountRepository accountRepository;
+    private final RewardService rewardService;
+    private final AccountService accountService;
 
     @Override
     @Transactional(readOnly = true)
@@ -117,6 +124,36 @@ public class TravelServiceImpl implements TravelService {
         booking.setBookedAt(LocalDateTime.now());
 
         booking = travelBookingRepository.save(booking);
+
+        // ── Record transaction in ledger ────────────────────────────────────────
+        try {
+            accountService.recordTransaction(account.getAccountId(), budget, TransactionType.TRAVEL,
+                    "Travel booking: " + offer.getTitle() + " → " + booking.getDestination()
+                    + " [" + booking.getBookingNumber() + "]");
+        } catch (Exception ignored) {}
+
+        // ── Award travel reward points ──────────────────────────────────────────
+        // Base: 1pt per ₹10 spent; bonus: +100 if lounge-eligible, +50 if protection opted-in
+        try {
+            long basePoints = Math.max(1L, budget.longValue() / 10L);
+            long bonusPoints = (offer.isLoungeEligible() ? 100L : 0L)
+                    + (request.isTravelProtectionOptIn() ? 50L : 0L);
+            long totalPoints = basePoints + bonusPoints;
+
+            RewardEarnRequestDTO rewardRequest = new RewardEarnRequestDTO();
+            rewardRequest.setPoints(totalPoints);
+            rewardRequest.setSourceType(RewardSourceType.TRAVEL);
+            rewardRequest.setCategoryOrTag("TRAVEL");
+            rewardRequest.setSourceReference(booking.getBookingNumber());
+            rewardRequest.setDescription("Travel booking to " + booking.getDestination()
+                    + " (" + offer.getTitle() + ")"
+                    + (bonusPoints > 0 ? " + " + bonusPoints + " bonus pts" : ""));
+            rewardRequest.setPending(false);
+            rewardService.addRewardPoints(customerId, rewardRequest);
+        } catch (Exception ignored) {
+            // Reward award is non-critical; booking succeeds regardless
+        }
+
         return toBookingDto(booking);
     }
 

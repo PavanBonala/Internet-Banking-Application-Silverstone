@@ -27,6 +27,8 @@ import com.InternetBankingApplication.Silverstone.Repositories.AccountRepository
 import com.InternetBankingApplication.Silverstone.Repositories.CustomerRepository;
 import com.InternetBankingApplication.Silverstone.Repositories.SipContributionRepository;
 import com.InternetBankingApplication.Silverstone.Repositories.SipPlanRepository;
+import com.InternetBankingApplication.Silverstone.Enums.TransactionType;
+import com.InternetBankingApplication.Silverstone.Services.AccountService;
 import com.InternetBankingApplication.Silverstone.Services.MarketPriceService;
 import com.InternetBankingApplication.Silverstone.Services.SipService;
 import com.InternetBankingApplication.Silverstone.Util.BankingUtil;
@@ -42,6 +44,7 @@ public class SipServiceImpl implements SipService {
     private final CustomerRepository customerRepository;
     private final AccountRepository accountRepository;
     private final MarketPriceService marketPriceService;
+    private final AccountService accountService;
 
     @Override
     @Transactional
@@ -173,6 +176,12 @@ public class SipServiceImpl implements SipService {
         contribution.setStatus(SipStatus.ACTIVE);
         contribution.setRemarks("SIP contribution executed successfully");
         sipContributionRepository.save(contribution);
+
+        // ── Record transaction in ledger ──────────────────────────────────────
+        try {
+            accountService.recordTransaction(sourceAccount.getAccountId(), amount, TransactionType.SIP,
+                    "SIP contribution: " + plan.getFundName() + " [" + contribution.getReferenceId() + "]");
+        } catch (Exception ignored) {}
 
         plan.setExecutedInstallments(plan.getExecutedInstallments() + 1);
         plan.setTotalContributed(plan.getTotalContributed().add(amount));

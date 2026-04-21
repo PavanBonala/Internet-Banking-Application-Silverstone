@@ -1,5 +1,6 @@
 package com.InternetBankingApplication.Silverstone.Controllers;
 
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -33,7 +34,7 @@ public class InvestmentController {
     @PostMapping("/buy/{customerId}")
     public ResponseEntity<InvestmentResponseDTO> buyInvestment(
             @PathVariable Long customerId,
-            @RequestBody InvestmentBuyRequestDTO request) {
+            @Valid @RequestBody InvestmentBuyRequestDTO request) {
         return ResponseEntity.ok(investmentService.buyInvestment(customerId, request));
     }
 

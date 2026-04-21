@@ -2,6 +2,7 @@ package com.InternetBankingApplication.Silverstone.Controllers;
 
 import java.util.List;
 
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,7 +21,7 @@ public class NomineeController {
     @PostMapping("/{customerId}")
     public ResponseEntity<NomineeResponseDTO> addNominee(
             @PathVariable Long customerId,
-            @RequestBody NomineeRequestDTO request) {
+            @Valid @RequestBody NomineeRequestDTO request) {
         return ResponseEntity.ok(nomineeService.addNominee(customerId, request));
     }
 
@@ -33,7 +34,7 @@ public class NomineeController {
     @PutMapping("/{nomineeId}")
     public ResponseEntity<NomineeResponseDTO> updateNominee(
             @PathVariable Long nomineeId,
-            @RequestBody NomineeRequestDTO request) {
+            @Valid @RequestBody NomineeRequestDTO request) {
         return ResponseEntity.ok(nomineeService.updateNominee(nomineeId, request));
     }
 

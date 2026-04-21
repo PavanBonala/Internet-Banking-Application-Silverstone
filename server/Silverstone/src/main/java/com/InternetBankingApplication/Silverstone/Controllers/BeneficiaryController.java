@@ -2,6 +2,7 @@ package com.InternetBankingApplication.Silverstone.Controllers;
 
 import java.util.List;
 
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -27,7 +28,7 @@ public class BeneficiaryController {
     @PostMapping("/customer/{customerId}")
     public ResponseEntity<BeneficiaryResponseDTO> addBeneficiary(
             @PathVariable Long customerId,
-            @RequestBody BeneficiaryRequestDTO request) {
+            @Valid @RequestBody BeneficiaryRequestDTO request) {
         return ResponseEntity.ok(beneficiaryService.addBeneficiary(customerId, request));
     }
 
@@ -47,7 +48,7 @@ public class BeneficiaryController {
     @PutMapping("/{beneficiaryId}")
     public ResponseEntity<BeneficiaryResponseDTO> updateBeneficiary(
             @PathVariable Long beneficiaryId,
-            @RequestBody BeneficiaryRequestDTO request) {
+            @Valid @RequestBody BeneficiaryRequestDTO request) {
         return ResponseEntity.ok(beneficiaryService.updateBeneficiary(beneficiaryId, request));
     }
 

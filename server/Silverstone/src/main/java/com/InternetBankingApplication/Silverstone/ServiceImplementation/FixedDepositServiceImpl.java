@@ -22,12 +22,14 @@ import com.InternetBankingApplication.Silverstone.Enums.AccountStatus;
 import com.InternetBankingApplication.Silverstone.Enums.FixedDepositStatus;
 import com.InternetBankingApplication.Silverstone.Exceptions.AccountNotActiveException;
 import com.InternetBankingApplication.Silverstone.Exceptions.InsufficientBalanceException;
+import com.InternetBankingApplication.Silverstone.Enums.TransactionType;
 import com.InternetBankingApplication.Silverstone.Exceptions.InvalidCredentialsException;
 import com.InternetBankingApplication.Silverstone.Exceptions.ResourceNotFoundException;
 import com.InternetBankingApplication.Silverstone.Repositories.AccountRepository;
 import com.InternetBankingApplication.Silverstone.Repositories.CustomerRepository;
 import com.InternetBankingApplication.Silverstone.Repositories.FixedDepositRepository;
 import com.InternetBankingApplication.Silverstone.Repositories.UserRepository;
+import com.InternetBankingApplication.Silverstone.Services.AccountService;
 import com.InternetBankingApplication.Silverstone.Services.FixedDepositService;
 import com.InternetBankingApplication.Silverstone.Util.BankingUtil;
 
@@ -42,6 +44,7 @@ public class FixedDepositServiceImpl implements FixedDepositService {
     private final AccountRepository accountRepository;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AccountService accountService;
 
     @Override
     @Transactional
@@ -89,6 +92,13 @@ public class FixedDepositServiceImpl implements FixedDepositService {
         fd.setNotes(request.getNotes());
 
         fd = fixedDepositRepository.save(fd);
+
+        // ── Record transaction in ledger ──────────────────────────────────────
+        try {
+            accountService.recordTransaction(sourceAccount.getAccountId(), principal, TransactionType.FIXED_DEPOSIT,
+                    "Fixed deposit created: " + fd.getFdNumber() + " (" + request.getTenureDays() + " days)");
+        } catch (Exception ignored) {}
+
         return toDto(fd);
     }
 

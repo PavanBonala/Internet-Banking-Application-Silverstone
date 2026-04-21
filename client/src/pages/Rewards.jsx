@@ -205,9 +205,9 @@ export default function Rewards() {
         const cashEquiv = (pts) => `₹${(pts * 0.25).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
         return (
           <div style={{ padding: "48px 38px 0" }}>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 0, border: "1.5px solid rgba(255,255,255,0.1)", background: "rgba(0,0,0,0.3)" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 0, border: "1.5px solid var(--rwd-card-border)", background: "var(--rwd-card-bg)" }}>
               {/* Left – tier card */}
-              <div style={{ padding: "32px 32px", borderRight: "1.5px solid rgba(255,255,255,0.1)", display: "flex", flexDirection: "column", gap: 16 }}>
+              <div style={{ padding: "32px 32px", borderRight: "1.5px solid var(--rwd-card-border)", display: "flex", flexDirection: "column", gap: 16 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
                   <div style={{ width: 52, height: 52, border: `2px solid ${tier.color}`, background: tier.bg, display: "flex", alignItems: "center", justifyContent: "center" }}>
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={tier.color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -216,23 +216,23 @@ export default function Rewards() {
                   </div>
                   <div>
                     <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: "0.22em", textTransform: "uppercase", color: tier.color }}>{tier.name} TIER</div>
-                    <div style={{ fontSize: 26, fontWeight: 300, color: "#fff", letterSpacing: "-0.02em" }}>
+                    <div style={{ fontSize: 26, fontWeight: 300, color: "var(--rwd-text-primary)", letterSpacing: "-0.02em" }}>
                       {(balance.availablePoints || 0).toLocaleString()} <span style={{ fontSize: 13, opacity: 0.5, fontWeight: 400 }}>pts</span>
                     </div>
-                    <div style={{ fontSize: 12, color: "rgba(255,255,255,0.45)" }}>{cashEquiv(balance.availablePoints || 0)} cash equivalent</div>
+                    <div style={{ fontSize: 12, color: "var(--rwd-text-muted)" }}>{cashEquiv(balance.availablePoints || 0)} cash equivalent</div>
                   </div>
                 </div>
 
                 {nextTier && (
                   <div>
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "rgba(255,255,255,0.45)", marginBottom: 8 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "var(--rwd-text-muted)", marginBottom: 8 }}>
                       <span>{tier.name}</span>
                       <span style={{ color: nextTier.color }}>{tier.next} at {tier.max?.toLocaleString()} pts</span>
                     </div>
-                    <div style={{ height: 6, background: "rgba(255,255,255,0.08)", borderRadius: 99, overflow: "hidden" }}>
+                    <div style={{ height: 6, background: "var(--rwd-track-bg)", borderRadius: 99, overflow: "hidden" }}>
                       <div style={{ height: "100%", width: `${progress}%`, background: `linear-gradient(90deg,${tier.color},${nextTier.color})`, borderRadius: 99, transition: "width 0.6s ease" }} />
                     </div>
-                    <div style={{ marginTop: 8, fontSize: 11, color: "rgba(255,255,255,0.5)" }}>
+                    <div style={{ marginTop: 8, fontSize: 11, color: "var(--rwd-text-muted)" }}>
                       {ptsToNext > 0 ? `${ptsToNext.toLocaleString()} pts to ${tier.next}` : `${tier.next} tier unlocked!`}
                     </div>
                   </div>
@@ -248,12 +248,12 @@ export default function Rewards() {
                   { label: "Redemptions", val: redemptions.length, sub: "Rewards claimed", accent: "#4ade80" },
                 ].map((s, i) => (
                   <div key={s.label} style={{
-                    padding: "24px 24px", borderRight: i % 2 === 0 ? "1.5px solid rgba(255,255,255,0.08)" : "none",
-                    borderBottom: i < 2 ? "1.5px solid rgba(255,255,255,0.08)" : "none", display: "flex", flexDirection: "column", gap: 4,
+                    padding: "24px 24px", borderRight: i % 2 === 0 ? "1.5px solid var(--rwd-stat-cell-border)" : "none",
+                    borderBottom: i < 2 ? "1.5px solid var(--rwd-stat-cell-border)" : "none", display: "flex", flexDirection: "column", gap: 4,
                   }}>
-                    <div style={{ fontSize: 9, fontWeight: 800, letterSpacing: "0.16em", textTransform: "uppercase", color: "rgba(255,255,255,0.35)" }}>{s.label}</div>
+                    <div style={{ fontSize: 9, fontWeight: 800, letterSpacing: "0.16em", textTransform: "uppercase", color: "var(--rwd-text-muted)" }}>{s.label}</div>
                     <div style={{ fontSize: 22, fontWeight: 700, color: s.accent, letterSpacing: "-0.02em" }}>{s.val}</div>
-                    <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)" }}>{s.sub}</div>
+                    <div style={{ fontSize: 11, color: "var(--rwd-text-muted)" }}>{s.sub}</div>
                   </div>
                 ))}
               </div>

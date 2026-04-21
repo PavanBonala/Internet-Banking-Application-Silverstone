@@ -66,11 +66,17 @@ const STATUS_META = {
   INACTIVE:  { label: "Inactive",  color: "#9ca3af", bg: "#f9fafb", dark_bg: "rgba(156,163,175,0.12)",  dark_color: "#6b7280" },
 };
 const TX_TYPE_COLORS = {
-  DEPOSIT:    { light: "#16a34a", dark: "#4ade80", sign: "+" },
-  INTEREST:   { light: "#16a34a", dark: "#4ade80", sign: "+" },
-  WITHDRAWAL: { light: "#dc2626", dark: "#f87171", sign: "−" },
-  PAYMENT:    { light: "#dc2626", dark: "#f87171", sign: "−" },
-  TRANSFER:   { light: "#2563eb", dark: "#60a5fa", sign: "" },
+  DEPOSIT:       { light: "#16a34a", dark: "#4ade80",  sign: "+" },
+  INTEREST:      { light: "#16a34a", dark: "#4ade80",  sign: "+" },
+  WITHDRAWAL:    { light: "#dc2626", dark: "#f87171",  sign: "−" },
+  PAYMENT:       { light: "#dc2626", dark: "#f87171",  sign: "−" },
+  TRANSFER:      { light: "#2563eb", dark: "#60a5fa",  sign: "" },
+  TRAVEL:        { light: "#0891b2", dark: "#22d3ee",  sign: "−" },
+  SIP:           { light: "#7c3aed", dark: "#a78bfa",  sign: "−" },
+  FIXED_DEPOSIT: { light: "#b45309", dark: "#fbbf24",  sign: "−" },
+  BILL_PAYMENT:  { light: "#dc2626", dark: "#f87171",  sign: "−" },
+  INSURANCE:     { light: "#6b7280", dark: "#9ca3af",  sign: "−" },
+  LOAN_EMI:      { light: "#be185d", dark: "#f472b6",  sign: "−" },
 };
 
 /* ── TOAST SYSTEM ── */
@@ -755,7 +761,7 @@ export default function Accounts({ customerId, userId, onBack }) {
   const totalBalance   = useMemo(() => accounts.reduce((s,a)=>s+toNum(a.balance),0), [accounts]);
   const activeAccounts = useMemo(() => accounts.filter(a=>a.status==="ACTIVE").length, [accounts]);
   const totalCredits   = useMemo(() => transactions.filter(t=>["DEPOSIT","INTEREST"].includes(t.transactionType)).reduce((s,t)=>s+toNum(t.amount),0), [transactions]);
-  const totalDebits    = useMemo(() => transactions.filter(t=>["WITHDRAWAL","PAYMENT"].includes(t.transactionType)).reduce((s,t)=>s+Math.abs(toNum(t.amount)),0), [transactions]);
+  const totalDebits    = useMemo(() => transactions.filter(t=>["WITHDRAWAL","PAYMENT","TRANSFER","TRAVEL","SIP","FIXED_DEPOSIT","BILL_PAYMENT","INSURANCE","LOAN_EMI"].includes(t.transactionType)).reduce((s,t)=>s+toNum(t.amount),0), [transactions]);
 
   /* ── Insight memos ── */
   const interestEarned    = useMemo(() => transactions.filter(t=>t.transactionType==="INTEREST").reduce((s,t)=>s+toNum(t.amount),0), [transactions]);

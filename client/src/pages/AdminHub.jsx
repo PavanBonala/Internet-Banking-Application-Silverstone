@@ -55,6 +55,10 @@ const HUB_MODULE_ICONS = {
   fraud:     "M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01",
   modules:   "M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572C2.57 14.924 2.57 12.426 4.326 12a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37a1.724 1.724 0 0 0 2.572-1.065z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
   audit:     "M9 12h6M9 16h6M9 8h6M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
+  loans:     "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z",
+  cards:     "M20 4H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z",
+  rewards:   "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z",
+  travel:    "M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z",
 };
 
 function AdminIcon({ name, size = 22, color = "currentColor" }) {
@@ -68,12 +72,16 @@ function AdminIcon({ name, size = 22, color = "currentColor" }) {
 }
 
 const HUB_MODULES = [
-  { key: "customers",  label: "Customers",          path: "/admin/customers", icon: "customers", desc: "View and search all registered customer profiles.", ac: "#60a5fa" },
-  { key: "accounts",   label: "Account Control",    path: "/admin/accounts",  icon: "accounts",  desc: "Approve, reject, or suspend bank accounts.", ac: "#4ade80" },
-  { key: "ledger",     label: "Transaction Ledger", path: "/admin/ledger",    icon: "ledger",    desc: "Monitor all platform-wide transaction activity.", ac: "#38bdf8" },
-  { key: "fraud",      label: "Fraud Alerts",        path: "/admin/fraud",     icon: "fraud",     desc: "Review and resolve fraud alerts and risk events.", ac: "#f59e0b" },
-  { key: "modules",    label: "System Modules",     path: "/admin/modules",   icon: "modules",   desc: "Monitor backend module health and record counts.", ac: "#a78bfa" },
-  { key: "audit",      label: "Audit Trail",         path: "/admin/audit",     icon: "audit",     desc: "Immutable log of all admin actions performed.", ac: "#34d399" },
+  { key: "customers",  label: "Customers",           path: "/admin/customers", icon: "customers", desc: "View and search all registered customer profiles.", ac: "#60a5fa" },
+  { key: "accounts",   label: "Account Control",     path: "/admin/accounts",  icon: "accounts",  desc: "Approve, reject, or suspend bank accounts.", ac: "#4ade80" },
+  { key: "ledger",     label: "Transaction Ledger",  path: "/admin/ledger",    icon: "ledger",    desc: "Monitor all platform-wide transaction activity.", ac: "#38bdf8" },
+  { key: "fraud",      label: "Fraud Alerts",         path: "/admin/fraud",     icon: "fraud",     desc: "Review and resolve fraud alerts and risk events.", ac: "#f59e0b" },
+  { key: "modules",    label: "System Modules",      path: "/admin/modules",   icon: "modules",   desc: "Monitor backend module health and record counts.", ac: "#a78bfa" },
+  { key: "audit",      label: "Audit Trail",          path: "/admin/audit",     icon: "audit",     desc: "Immutable log of all admin actions performed.", ac: "#34d399" },
+  { key: "loans",      label: "Loan Management",      path: "/admin/loans",     icon: "loans",     desc: "Review, approve and reject customer loan applications.", ac: "#0a0a0a" },
+  { key: "cards",      label: "Card Applications",    path: "/admin/cards",     icon: "cards",     desc: "Manage pending card issuance and approval requests.", ac: "#0a0a0a" },
+  { key: "rewards",    label: "Rewards Centre",       path: "/admin/rewards",   icon: "rewards",   desc: "View all loyalty accounts and award bonus points.", ac: "#0a0a0a" },
+  { key: "travel",     label: "Travel Bookings",      path: "/admin/travel",    icon: "travel",    desc: "Monitor all customer travel bookings system-wide.", ac: "#0a0a0a" },
 ];
 
 const cAnim = { hidden: {}, show: { transition: { staggerChildren: 0.07 } } };
@@ -106,6 +114,8 @@ export default function AdminHub() {
   const [fraudAlerts,  setFraudAlerts]  = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [modules,      setModules]      = useState([]);
+  const [pendingLoans, setPendingLoans] = useState([]);
+  const [pendingCards, setPendingCards] = useState([]);
   const [loading,      setLoading]      = useState(true);
   const [msg,          setMsg]          = useState("");
   const [acting,       setActing]       = useState(false);
@@ -122,18 +132,22 @@ export default function AdminHub() {
 
   const loadData = async () => {
     try {
-      const [ov, ac, fr, tr, mo] = await Promise.all([
+      const [ov, ac, fr, tr, mo, lo, ca] = await Promise.all([
         api("/api/admin/overview"),
         api("/api/admin/accounts"),
         api("/api/admin/fraud-alerts"),
         api("/api/admin/transactions"),
         api("/api/admin/modules/status"),
+        api("/api/admin/loans"),
+        api("/api/admin/cards/applications"),
       ]);
       setOverview(ov);
       setAccounts(Array.isArray(ac) ? ac : []);
       setFraudAlerts(Array.isArray(fr) ? fr : []);
       setTransactions(Array.isArray(tr) ? tr : []);
       setModules(Array.isArray(mo) ? mo : []);
+      setPendingLoans((Array.isArray(lo) ? lo : []).filter(l => ["APPLIED", "UNDER_REVIEW"].includes(l.status)));
+      setPendingCards((Array.isArray(ca) ? ca : []).filter(c => c.status === "PENDING_REVIEW"));
     } catch (e) {
       setMsg(e.message);
     } finally {
@@ -524,6 +538,37 @@ export default function AdminHub() {
           <Link to="/admin/accounts" style={{ color: "#60a5fa", textDecoration: "none" }}>View all →</Link>
         </div>
       )}
+
+      {/* PENDING REQUESTS SUMMARY */}
+      <motion.section
+        className="ax-section ax-stripe-light"
+        initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}
+      >
+        <div className="ax-section-head">
+          <span className="ax-section-title">New Requests</span>
+          <Link to="/admin/notifications" style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "rgba(255,255,255,0.38)", textDecoration: "none" }}>
+            View all notifications →
+          </Link>
+        </div>
+        <div className="ax-stats" style={{ marginTop: 0 }}>
+          {[
+            { label: "Pending Loan Applications", value: pendingLoans.length, path: "/admin/loans",    color: "#60a5fa" },
+            { label: "Pending Card Applications",  value: pendingCards.length, path: "/admin/cards",    color: "#a78bfa" },
+            { label: "Pending Accounts",           value: pendingAccts.length, path: "/admin/accounts", color: "#f59e0b" },
+            { label: "Open Fraud Alerts",          value: openAlerts.length,   path: "/admin/fraud",   color: "#ef4444" },
+          ].map(({ label, value, path, color }) => (
+            <Link key={label} to={path} style={{ textDecoration: "none" }}>
+              <div className="ax-stat" style={{ "--ac": color, cursor: "pointer" }}>
+                <div className="ax-stat-val" style={{ color }}>{value}</div>
+                <div className="ax-stat-label">{label}</div>
+                <div className="ax-stat-sub" style={{ color: value > 0 ? color : undefined }}>
+                  {value > 0 ? `${value} awaiting review` : "Queue clear ✓"}
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </motion.section>
 
       {/* OPEN FRAUD ALERTS */}
       <motion.section

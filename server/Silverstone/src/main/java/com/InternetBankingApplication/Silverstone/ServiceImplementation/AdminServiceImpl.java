@@ -13,23 +13,43 @@ import org.springframework.transaction.annotation.Transactional;
 import com.InternetBankingApplication.Silverstone.DTOs.AdminAccountActionResponseDTO;
 import com.InternetBankingApplication.Silverstone.DTOs.AdminAccountResponseDTO;
 import com.InternetBankingApplication.Silverstone.DTOs.AdminAuditLogResponseDTO;
+import com.InternetBankingApplication.Silverstone.DTOs.AdminCardActionResponseDTO;
+import com.InternetBankingApplication.Silverstone.DTOs.AdminCardApplicationResponseDTO;
 import com.InternetBankingApplication.Silverstone.DTOs.AdminCustomerResponseDTO;
 import com.InternetBankingApplication.Silverstone.DTOs.AdminFraudAlertDTO;
+import com.InternetBankingApplication.Silverstone.DTOs.AdminLoanActionResponseDTO;
+import com.InternetBankingApplication.Silverstone.DTOs.AdminLoanResponseDTO;
 import com.InternetBankingApplication.Silverstone.DTOs.AdminModuleStatusDTO;
 import com.InternetBankingApplication.Silverstone.DTOs.AdminOverviewDTO;
+import com.InternetBankingApplication.Silverstone.DTOs.AdminRewardSummaryDTO;
 import com.InternetBankingApplication.Silverstone.DTOs.AdminTransactionDTO;
+import com.InternetBankingApplication.Silverstone.DTOs.AdminTravelBookingDTO;
+import com.InternetBankingApplication.Silverstone.DTOs.RewardAccountResponseDTO;
+import com.InternetBankingApplication.Silverstone.DTOs.RewardEarnRequestDTO;
 import com.InternetBankingApplication.Silverstone.Entities.Account;
 import com.InternetBankingApplication.Silverstone.Entities.AdminAuditLog;
 import com.InternetBankingApplication.Silverstone.Entities.AdminLedgerEvent;
+import com.InternetBankingApplication.Silverstone.Entities.CardApplication;
 import com.InternetBankingApplication.Silverstone.Entities.Customer;
 import com.InternetBankingApplication.Silverstone.Entities.FraudAlert;
+import com.InternetBankingApplication.Silverstone.Entities.LoanApplication;
+import com.InternetBankingApplication.Silverstone.Entities.RewardAccount;
+import com.InternetBankingApplication.Silverstone.Entities.TravelBooking;
 import com.InternetBankingApplication.Silverstone.Enums.AccountStatus;
+import com.InternetBankingApplication.Silverstone.Enums.CardApplicationStatus;
+import com.InternetBankingApplication.Silverstone.Enums.LoanStatus;
+import com.InternetBankingApplication.Silverstone.Enums.RewardSourceType;
 import com.InternetBankingApplication.Silverstone.Repositories.AccountRepository;
 import com.InternetBankingApplication.Silverstone.Repositories.AdminAuditLogRepository;
 import com.InternetBankingApplication.Silverstone.Repositories.AdminLedgerEventRepository;
+import com.InternetBankingApplication.Silverstone.Repositories.CardApplicationRepository;
 import com.InternetBankingApplication.Silverstone.Repositories.CustomerRepository;
 import com.InternetBankingApplication.Silverstone.Repositories.FraudAlertRepository;
+import com.InternetBankingApplication.Silverstone.Repositories.LoanApplicationRepository;
+import com.InternetBankingApplication.Silverstone.Repositories.RewardAccountRepository;
+import com.InternetBankingApplication.Silverstone.Repositories.TravelBookingRepository;
 import com.InternetBankingApplication.Silverstone.Services.AdminService;
+import com.InternetBankingApplication.Silverstone.Services.RewardService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -42,6 +62,11 @@ public class AdminServiceImpl implements AdminService {
     private final FraudAlertRepository fraudAlertRepository;
     private final AdminLedgerEventRepository adminLedgerEventRepository;
     private final AdminAuditLogRepository adminAuditLogRepository;
+    private final LoanApplicationRepository loanApplicationRepository;
+    private final CardApplicationRepository cardApplicationRepository;
+    private final RewardAccountRepository rewardAccountRepository;
+    private final TravelBookingRepository travelBookingRepository;
+    private final RewardService rewardService;
 
     @Override
     @Transactional(readOnly = true)
@@ -306,6 +331,198 @@ public class AdminServiceImpl implements AdminService {
 
         logAdminAction("SYSTEM", "RUN_FRAUD_SCAN", "SYSTEM", "DAILY_SCAN", "Fraud scan executed for " + accounts.size() + " account(s)");
     }
+
+    // ── REACTIVATE ACCOUNT ──────────────────────────────────────────────────────
+
+    @Override
+    @Transactional
+    public AdminAccountActionResponseDTO reactivateAccount(String accountNumber, String adminUserId) {
+        return changeAccountStatus(accountNumber, AccountStatus.ACTIVE, "REACTIVATE", adminUserId, "Account reactivated by admin");
+    }
+
+    // ── LOANS ───────────────────────────────────────────────────────────────────
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AdminLoanResponseDTO> getLoans() {
+        return loanApplicationRepository.findAll().stream()
+                .sorted(Comparator.comparing(LoanApplication::getApplicationDate).reversed())
+                .map(loan -> new AdminLoanResponseDTO(
+                        loan.getLoanId(),
+                        loan.getCustomer() != null ? loan.getCustomer().getCustomerId() : null,
+                        loan.getCustomer() != null ? loan.getCustomer().getCustomerName() : null,
+                        loan.getCustomer() != null ? loan.getCustomer().getEmailId() : null,
+                        loan.getLoanType(),
+                        loan.getRequestedAmount(),
+                        loan.getApprovedAmount(),
+                        loan.getInterestRate(),
+                        loan.getTenureMonths(),
+                        loan.getEmiAmount(),
+                        loan.getStatus(),
+                        loan.getApplicationDate(),
+                        loan.getApprovalDate(),
+                        loan.getPurpose(),
+                        loan.getRemarks()
+                ))
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional
+    public AdminLoanActionResponseDTO approveLoan(Long loanId, String adminUserId) {
+        LoanApplication loan = loanApplicationRepository.findById(loanId)
+                .orElseThrow(() -> new IllegalArgumentException("Loan not found with ID: " + loanId));
+        String previousStatus = loan.getStatus().name();
+        loan.setStatus(LoanStatus.APPROVED);
+        loan.setApprovalDate(java.time.LocalDate.now());
+        if (loan.getApprovedAmount() == null || loan.getApprovedAmount().compareTo(BigDecimal.ZERO) == 0) {
+            loan.setApprovedAmount(loan.getRequestedAmount());
+        }
+        loan.setRemarks("Approved by admin " + adminUserId);
+        loanApplicationRepository.save(loan);
+        logAdminAction(adminUserId, "APPROVE_LOAN", "LOAN", String.valueOf(loanId), "Loan " + loanId + " approved");
+        return new AdminLoanActionResponseDTO(loanId, previousStatus, LoanStatus.APPROVED, "APPROVE_LOAN", "Loan approved successfully", LocalDateTime.now());
+    }
+
+    @Override
+    @Transactional
+    public AdminLoanActionResponseDTO rejectLoan(Long loanId, String adminUserId) {
+        LoanApplication loan = loanApplicationRepository.findById(loanId)
+                .orElseThrow(() -> new IllegalArgumentException("Loan not found with ID: " + loanId));
+        String previousStatus = loan.getStatus().name();
+        loan.setStatus(LoanStatus.REJECTED);
+        loan.setRemarks("Rejected by admin " + adminUserId);
+        loanApplicationRepository.save(loan);
+        logAdminAction(adminUserId, "REJECT_LOAN", "LOAN", String.valueOf(loanId), "Loan " + loanId + " rejected");
+        return new AdminLoanActionResponseDTO(loanId, previousStatus, LoanStatus.REJECTED, "REJECT_LOAN", "Loan rejected", LocalDateTime.now());
+    }
+
+    // ── CARD APPLICATIONS ───────────────────────────────────────────────────────
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AdminCardApplicationResponseDTO> getCardApplications() {
+        return cardApplicationRepository.findAll().stream()
+                .sorted(Comparator.comparing(CardApplication::getAppliedAt).reversed())
+                .map(app -> new AdminCardApplicationResponseDTO(
+                        app.getApplicationId(),
+                        app.getCustomer() != null ? app.getCustomer().getCustomerId() : null,
+                        app.getCustomer() != null ? app.getCustomer().getCustomerName() : null,
+                        app.getCustomer() != null ? app.getCustomer().getEmailId() : null,
+                        app.getProduct() != null ? app.getProduct().getProductName() : null,
+                        app.getCardFamily(),
+                        app.getProduct() != null ? app.getProduct().getNetworkBrand() : null,
+                        app.getEmbossName(),
+                        app.getRequestedLimit(),
+                        app.getApprovedLimit(),
+                        app.getStatus(),
+                        app.getDecisionReason(),
+                        app.getAppliedAt(),
+                        app.getReviewedAt()
+                ))
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional
+    public AdminCardActionResponseDTO approveCardApplication(Long applicationId, String adminUserId) {
+        CardApplication app = cardApplicationRepository.findById(applicationId)
+                .orElseThrow(() -> new IllegalArgumentException("Card application not found: " + applicationId));
+        String previousStatus = app.getStatus().name();
+        app.setStatus(CardApplicationStatus.APPROVED);
+        if (app.getApprovedLimit() == null || app.getApprovedLimit().compareTo(BigDecimal.ZERO) == 0) {
+            app.setApprovedLimit(app.getRequestedLimit());
+        }
+        app.setDecisionReason("Approved by admin");
+        app.setReviewedAt(LocalDateTime.now());
+        cardApplicationRepository.save(app);
+        logAdminAction(adminUserId, "APPROVE_CARD_APPLICATION", "CARD_APPLICATION", String.valueOf(applicationId),
+                "Card application " + applicationId + " approved");
+        return new AdminCardActionResponseDTO(applicationId, previousStatus, CardApplicationStatus.APPROVED, "APPROVE", "Card application approved", LocalDateTime.now());
+    }
+
+    @Override
+    @Transactional
+    public AdminCardActionResponseDTO rejectCardApplication(Long applicationId, String adminUserId) {
+        CardApplication app = cardApplicationRepository.findById(applicationId)
+                .orElseThrow(() -> new IllegalArgumentException("Card application not found: " + applicationId));
+        String previousStatus = app.getStatus().name();
+        app.setStatus(CardApplicationStatus.REJECTED);
+        app.setDecisionReason("Rejected by admin");
+        app.setReviewedAt(LocalDateTime.now());
+        cardApplicationRepository.save(app);
+        logAdminAction(adminUserId, "REJECT_CARD_APPLICATION", "CARD_APPLICATION", String.valueOf(applicationId),
+                "Card application " + applicationId + " rejected");
+        return new AdminCardActionResponseDTO(applicationId, previousStatus, CardApplicationStatus.REJECTED, "REJECT", "Card application rejected", LocalDateTime.now());
+    }
+
+    // ── REWARDS ─────────────────────────────────────────────────────────────────
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AdminRewardSummaryDTO> getRewardSummaries() {
+        return rewardAccountRepository.findAll().stream()
+                .sorted(Comparator.comparing(RewardAccount::getLastActivityAt,
+                        Comparator.nullsLast(Comparator.reverseOrder())))
+                .map(ra -> new AdminRewardSummaryDTO(
+                        ra.getRewardAccountId(),
+                        ra.getCustomer() != null ? ra.getCustomer().getCustomerId() : null,
+                        ra.getCustomer() != null ? ra.getCustomer().getCustomerName() : null,
+                        ra.getCustomer() != null ? ra.getCustomer().getEmailId() : null,
+                        ra.getAvailablePoints(),
+                        ra.getPendingPoints(),
+                        ra.getLifetimeEarnedPoints(),
+                        ra.getTier(),
+                        ra.isActive(),
+                        ra.getLastActivityAt()
+                ))
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional
+    public RewardAccountResponseDTO awardRewardPoints(Long customerId, Long points, String adminUserId) {
+        RewardEarnRequestDTO dto = new RewardEarnRequestDTO();
+        dto.setPoints(points);
+        dto.setSourceType(RewardSourceType.MANUAL);
+        dto.setDescription("Admin manual award by " + adminUserId);
+        dto.setPending(false);
+        logAdminAction(adminUserId, "AWARD_REWARD_POINTS", "CUSTOMER", String.valueOf(customerId),
+                "Awarded " + points + " reward points to customer " + customerId);
+        return rewardService.addRewardPoints(customerId, dto);
+    }
+
+    // ── TRAVEL BOOKINGS ──────────────────────────────────────────────────────────
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AdminTravelBookingDTO> getTravelBookings() {
+        return travelBookingRepository.findAll().stream()
+                .sorted(Comparator.comparing(TravelBooking::getBookedAt).reversed())
+                .map(b -> new AdminTravelBookingDTO(
+                        b.getBookingId(),
+                        b.getBookingNumber(),
+                        b.getPnr(),
+                        b.getCustomer() != null ? b.getCustomer().getCustomerId() : null,
+                        b.getCustomer() != null ? b.getCustomer().getCustomerName() : null,
+                        b.getCustomer() != null ? b.getCustomer().getEmailId() : null,
+                        b.getOffer() != null ? b.getOffer().getTitle() : null,
+                        b.getDestination(),
+                        b.getOffer() != null && b.getOffer().getCategory() != null ? b.getOffer().getCategory().name() : null,
+                        b.getTravelDate(),
+                        b.getReturnDate(),
+                        b.getBudget(),
+                        b.getStatus(),
+                        b.isTravelProtectionOptIn(),
+                        b.getRefundAmount(),
+                        b.getCancellationFee(),
+                        b.getBookedAt(),
+                        b.getCancelledAt()
+                ))
+                .collect(Collectors.toList());
+    }
+
+    // ────────────────────────────────────────────────────────────────────────────
 
     private AdminAccountActionResponseDTO changeAccountStatus(
             String accountNumber,

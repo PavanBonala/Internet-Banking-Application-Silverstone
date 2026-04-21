@@ -4,18 +4,24 @@ import java.security.Principal;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import com.InternetBankingApplication.Silverstone.DTOs.AdminAccountActionResponseDTO;
 import com.InternetBankingApplication.Silverstone.DTOs.AdminAccountResponseDTO;
 import com.InternetBankingApplication.Silverstone.DTOs.AdminAuditLogResponseDTO;
+import com.InternetBankingApplication.Silverstone.DTOs.AdminCardActionResponseDTO;
+import com.InternetBankingApplication.Silverstone.DTOs.AdminCardApplicationResponseDTO;
 import com.InternetBankingApplication.Silverstone.DTOs.AdminCustomerResponseDTO;
 import com.InternetBankingApplication.Silverstone.DTOs.AdminFraudAlertDTO;
+import com.InternetBankingApplication.Silverstone.DTOs.AdminLoanActionResponseDTO;
+import com.InternetBankingApplication.Silverstone.DTOs.AdminLoanResponseDTO;
 import com.InternetBankingApplication.Silverstone.DTOs.AdminModuleStatusDTO;
 import com.InternetBankingApplication.Silverstone.DTOs.AdminOverviewDTO;
+import com.InternetBankingApplication.Silverstone.DTOs.AdminRewardSummaryDTO;
 import com.InternetBankingApplication.Silverstone.DTOs.AdminTransactionDTO;
+import com.InternetBankingApplication.Silverstone.DTOs.AdminTravelBookingDTO;
+import com.InternetBankingApplication.Silverstone.DTOs.RewardAccountResponseDTO;
 import com.InternetBankingApplication.Silverstone.Services.AdminService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -79,44 +85,116 @@ public class AdminController {
         return ResponseEntity.ok(adminService.suspendAccount(accountNumber, principalName(principal)));
     }
 
-    @Operation(summary = "Get monitored ledger feed")
+    @Operation(summary = "Reactivate account")
+    @PostMapping("/accounts/{accountNumber}/reactivate")
+    public ResponseEntity<AdminAccountActionResponseDTO> reactivateAccount(
+            @PathVariable String accountNumber,
+            Principal principal) {
+        return ResponseEntity.ok(adminService.reactivateAccount(accountNumber, principalName(principal)));
+    }
+
+    @Operation(summary = "List all transactions")
     @GetMapping("/transactions")
     public ResponseEntity<List<AdminTransactionDTO>> getTransactions() {
         return ResponseEntity.ok(adminService.getTransactions());
     }
 
-    @Operation(summary = "Get fraud alerts")
+    @Operation(summary = "List all fraud alerts")
     @GetMapping("/fraud-alerts")
     public ResponseEntity<List<AdminFraudAlertDTO>> getFraudAlerts() {
         return ResponseEntity.ok(adminService.getFraudAlerts());
     }
 
-    @Operation(summary = "Resolve fraud alert")
-    @PostMapping("/fraud-alerts/{fraudAlertId}/resolve")
+    @Operation(summary = "Resolve a fraud alert")
+    @PostMapping("/fraud-alerts/{alertId}/resolve")
     public ResponseEntity<AdminFraudAlertDTO> resolveFraudAlert(
-            @PathVariable Long fraudAlertId,
-            @RequestParam(required = false) String notes,
+            @PathVariable Long alertId,
             Principal principal) {
-        return ResponseEntity.ok(adminService.resolveFraudAlert(fraudAlertId, principalName(principal), notes));
+        return ResponseEntity.ok(adminService.resolveFraudAlert(alertId, principalName(principal), ""));
     }
 
-    @Operation(summary = "Get module status")
+    @Operation(summary = "List module statuses")
     @GetMapping("/modules/status")
-    public ResponseEntity<List<AdminModuleStatusDTO>> getModuleStatus() {
+    public ResponseEntity<List<AdminModuleStatusDTO>> getModuleStatuses() {
         return ResponseEntity.ok(adminService.getModuleStatus());
     }
 
-    @Operation(summary = "Get admin audit logs")
-    @GetMapping("/audit-logs")
+    @Operation(summary = "List audit logs")
+    @GetMapping("/audit")
     public ResponseEntity<List<AdminAuditLogResponseDTO>> getAuditLogs() {
         return ResponseEntity.ok(adminService.getAuditLogs());
     }
 
-    @Operation(summary = "Trigger demo fraud scan")
+    @Operation(summary = "Run fraud scan")
     @PostMapping("/fraud-scan/run")
     public ResponseEntity<String> runFraudScan(Principal principal) {
         adminService.runFraudScan();
         return ResponseEntity.ok("Fraud scan executed by " + principalName(principal));
+    }
+
+    @Operation(summary = "List all loan applications")
+    @GetMapping("/loans")
+    public ResponseEntity<List<AdminLoanResponseDTO>> getLoans() {
+        return ResponseEntity.ok(adminService.getLoans());
+    }
+
+    @Operation(summary = "Approve a loan application")
+    @PostMapping("/loans/{loanId}/approve")
+    public ResponseEntity<AdminLoanActionResponseDTO> approveLoan(
+            @PathVariable Long loanId,
+            Principal principal) {
+        return ResponseEntity.ok(adminService.approveLoan(loanId, principalName(principal)));
+    }
+
+    @Operation(summary = "Reject a loan application")
+    @PostMapping("/loans/{loanId}/reject")
+    public ResponseEntity<AdminLoanActionResponseDTO> rejectLoan(
+            @PathVariable Long loanId,
+            Principal principal) {
+        return ResponseEntity.ok(adminService.rejectLoan(loanId, principalName(principal)));
+    }
+
+    @Operation(summary = "List all card applications")
+    @GetMapping("/cards/applications")
+    public ResponseEntity<List<AdminCardApplicationResponseDTO>> getCardApplications() {
+        return ResponseEntity.ok(adminService.getCardApplications());
+    }
+
+    @Operation(summary = "Approve a card application")
+    @PostMapping("/cards/applications/{applicationId}/approve")
+    public ResponseEntity<AdminCardActionResponseDTO> approveCardApplication(
+            @PathVariable Long applicationId,
+            Principal principal) {
+        return ResponseEntity.ok(adminService.approveCardApplication(applicationId, principalName(principal)));
+    }
+
+    @Operation(summary = "Reject a card application")
+    @PostMapping("/cards/applications/{applicationId}/reject")
+    public ResponseEntity<AdminCardActionResponseDTO> rejectCardApplication(
+            @PathVariable Long applicationId,
+            Principal principal) {
+        return ResponseEntity.ok(adminService.rejectCardApplication(applicationId, principalName(principal)));
+    }
+
+    @Operation(summary = "List all customer reward account summaries")
+    @GetMapping("/rewards")
+    public ResponseEntity<List<AdminRewardSummaryDTO>> getRewardSummaries() {
+        return ResponseEntity.ok(adminService.getRewardSummaries());
+    }
+
+    @Operation(summary = "Manually award reward points to a customer")
+    @PostMapping("/rewards/{customerId}/award")
+    public ResponseEntity<RewardAccountResponseDTO> awardRewardPoints(
+            @PathVariable Long customerId,
+            @RequestParam Long points,
+            Principal principal) {
+        return ResponseEntity.ok(adminService.awardRewardPoints(customerId, points, principalName(principal)));
+    }
+
+    @Operation(summary = "List all travel bookings")
+    @GetMapping("/travel")
+    public ResponseEntity<List<AdminTravelBookingDTO>> getTravelBookings() {
+        return ResponseEntity.ok(adminService.getTravelBookings());
     }
 
     private String principalName(Principal principal) {

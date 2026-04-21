@@ -474,7 +474,7 @@ export default function FixedDeposits({ customerId, accounts: propAccounts = [],
   return (
     <div className="fd-shell">
       <style>{FD_CSS}</style>
-      <Navbar activeTab="deposits" onLogout={logout} />
+      <Navbar activeTab="fixedDeposits" onLogout={logout} />
 
       <section className="fd-hero">
         <p className="fd-hero-eye">Capital Preservation</p>

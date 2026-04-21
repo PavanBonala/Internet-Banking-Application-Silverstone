@@ -3,6 +3,7 @@ package com.InternetBankingApplication.Silverstone.Controllers;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
 
 import com.InternetBankingApplication.Silverstone.DTOs.AuthResponseDTO;
 import com.InternetBankingApplication.Silverstone.DTOs.ForgotPasswordRequestDTO;
@@ -27,31 +28,31 @@ public class AuthController {
 
     @Operation(summary = "Login with UserID and Password")
     @PostMapping("/login")
-    public ResponseEntity<AuthResponseDTO> login(@RequestBody LoginRequestDTO request) {
+    public ResponseEntity<AuthResponseDTO> login(@Valid @RequestBody LoginRequestDTO request) {
         return ResponseEntity.ok(authService.login(request));
     }
 
     @Operation(summary = "Resend OTP")
     @PostMapping("/resend-otp")
-    public ResponseEntity<AuthResponseDTO> resendOtp(@RequestBody OtpRequestDTO request) {
+    public ResponseEntity<AuthResponseDTO> resendOtp(@Valid @RequestBody OtpRequestDTO request) {
         return ResponseEntity.ok(authService.resendOtp(request));
     }
 
     @Operation(summary = "Verify OTP")
     @PostMapping("/verify-otp")
-    public ResponseEntity<AuthResponseDTO> verifyOtp(@RequestBody OtpVerificationRequestDTO request) {
+    public ResponseEntity<AuthResponseDTO> verifyOtp(@Valid @RequestBody OtpVerificationRequestDTO request) {
         return ResponseEntity.ok(authService.verifyOtp(request));
     }
 
-    @Operation(summary = "Forgot password — request OTP")
+    @Operation(summary = "Forgot password â€” request OTP")
     @PostMapping("/forgot-password")
-    public ResponseEntity<AuthResponseDTO> forgotPassword(@RequestBody ForgotPasswordRequestDTO request) {
+    public ResponseEntity<AuthResponseDTO> forgotPassword(@Valid @RequestBody ForgotPasswordRequestDTO request) {
         return ResponseEntity.ok(authService.forgotPassword(request));
     }
 
-    @Operation(summary = "Forgot password — verify OTP and apply new password")
+    @Operation(summary = "Forgot password â€” verify OTP and apply new password")
     @PostMapping("/forgot-password/verify")
-    public ResponseEntity<AuthResponseDTO> forgotPasswordVerify(@RequestBody ForgotPasswordVerifyDTO request) {
+    public ResponseEntity<AuthResponseDTO> forgotPasswordVerify(@Valid @RequestBody ForgotPasswordVerifyDTO request) {
         return ResponseEntity.ok(authService.forgotPasswordVerify(request));
     }
 }

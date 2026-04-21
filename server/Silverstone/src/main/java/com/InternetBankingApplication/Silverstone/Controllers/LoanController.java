@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
 
 import com.InternetBankingApplication.Silverstone.DTOs.*;
 import com.InternetBankingApplication.Silverstone.Services.LoanService;
@@ -38,7 +39,7 @@ public class LoanController {
     @PostMapping("/apply/{customerId}")
     public ResponseEntity<LoanApplicationResponseDTO> applyForLoan(
             @PathVariable Long customerId,
-            @RequestBody LoanApplicationRequestDTO request) {
+            @Valid @RequestBody LoanApplicationRequestDTO request) {
         return ResponseEntity.ok(loanService.applyForLoan(customerId, request));
     }
 
@@ -46,7 +47,7 @@ public class LoanController {
     @PostMapping("/{loanId}/repay")
     public ResponseEntity<LoanRepaymentResponseDTO> repayLoan(
             @PathVariable Long loanId,
-            @RequestBody LoanRepaymentRequestDTO request) {
+            @Valid @RequestBody LoanRepaymentRequestDTO request) {
         return ResponseEntity.ok(loanService.repayLoan(loanId, request));
     }
 

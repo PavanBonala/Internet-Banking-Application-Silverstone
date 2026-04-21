@@ -190,7 +190,8 @@ export default function PremierHub() {
   const transactionStats = useMemo(() => transactions.reduce((acc, txn) => {
     const type = String(txn.transactionType || "").toUpperCase();
     const mag = Math.abs(toNumber(txn.amount));
-    if (["WITHDRAWAL", "PAYMENT"].includes(type)) acc.withdrawals += mag;
+    const SPEND_TYPES = ["WITHDRAWAL", "PAYMENT", "TRAVEL", "SIP", "FIXED_DEPOSIT", "BILL_PAYMENT", "INSURANCE", "LOAN_EMI"];
+    if (SPEND_TYPES.includes(type)) acc.withdrawals += mag;
     else if (["DEPOSIT", "INTEREST"].includes(type)) acc.deposits += mag;
     else if (type === "TRANSFER") acc.transfers += mag;
     return acc;
@@ -635,8 +636,8 @@ export default function PremierHub() {
                       <span className="ph-tx-date">{txn.timestamp ? new Date(txn.timestamp).toLocaleDateString("en-IN") : "-"}</span>
                       <span className="ph-tx-desc">{txn.description || txn.note || "Transaction"}</span>
                       <span className="ph-tx-type">{txn.transactionType || txn.type || "-"}</span>
-                      <span className="ph-tx-amt" style={{ color: ["WITHDRAWAL","PAYMENT"].includes((txn.transactionType||"").toUpperCase()) ? "#dc2626" : (txn.transactionType||"").toUpperCase() === "TRANSFER" ? "#60a5fa" : "#16a34a" }}>
-                        {["WITHDRAWAL","PAYMENT"].includes((txn.transactionType||"").toUpperCase()) ? "−" : "+"}₹{Math.abs(toNumber(txn.amount)).toLocaleString("en-IN")}
+                      <span className="ph-tx-amt" style={{ color: ["WITHDRAWAL","PAYMENT","TRAVEL","SIP","FIXED_DEPOSIT","BILL_PAYMENT","INSURANCE","LOAN_EMI"].includes((txn.transactionType||"").toUpperCase()) ? "#dc2626" : (txn.transactionType||"").toUpperCase() === "TRANSFER" ? "#60a5fa" : "#16a34a" }}>
+                        {["WITHDRAWAL","PAYMENT","TRAVEL","SIP","FIXED_DEPOSIT","BILL_PAYMENT","INSURANCE","LOAN_EMI"].includes((txn.transactionType||"").toUpperCase()) ? "−" : "+"}₹{Math.abs(toNumber(txn.amount)).toLocaleString("en-IN")}
                       </span>
                       <span className="ph-tx-type" style={{ textAlign: "right" }}>{txn.status || "Posted"}</span>
                     </div>

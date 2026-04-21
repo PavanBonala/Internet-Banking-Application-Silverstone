@@ -15,6 +15,7 @@ import com.InternetBankingApplication.Silverstone.Services.BillPaymentService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -42,7 +43,7 @@ public class ScheduledPaymentController {
     @PostMapping("/pay/{customerId}")
     public ResponseEntity<BillPaymentResponseDTO> payBill(
             @PathVariable Long customerId,
-            @RequestBody BillPaymentRequestDTO request) {
+            @Valid @RequestBody BillPaymentRequestDTO request) {
         return ResponseEntity.ok(billPaymentService.payBill(customerId, request));
     }
 
@@ -50,7 +51,7 @@ public class ScheduledPaymentController {
     @PostMapping("/scheduled/{customerId}")
     public ResponseEntity<ScheduledPaymentResponseDTO> createScheduledPayment(
             @PathVariable Long customerId,
-            @RequestBody ScheduledPaymentRequestDTO request) {
+            @Valid @RequestBody ScheduledPaymentRequestDTO request) {
         return ResponseEntity.ok(billPaymentService.createScheduledPayment(customerId, request));
     }
 

@@ -158,7 +158,7 @@ public class RewardServiceImpl implements RewardService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public List<RewardTransactionResponseDTO> getRewardHistory(Long customerId) {
         RewardAccount rewardAccount = getOrCreateRewardAccountEntity(customerId);
         return rewardTransactionRepository.findByRewardAccount_RewardAccountIdOrderByPostedAtDesc(rewardAccount.getRewardAccountId())

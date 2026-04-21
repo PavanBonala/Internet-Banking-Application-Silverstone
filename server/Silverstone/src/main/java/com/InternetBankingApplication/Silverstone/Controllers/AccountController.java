@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
 
 import com.InternetBankingApplication.Silverstone.DTOs.*;
 import com.InternetBankingApplication.Silverstone.Services.AccountService;
@@ -24,7 +25,7 @@ public class AccountController {
 
     @Operation(summary = "Open a new account")
     @PostMapping
-    public ResponseEntity<AccountResponseDTO> openAccount(@RequestBody AccountOpenRequestDTO request) {
+    public ResponseEntity<AccountResponseDTO> openAccount(@Valid @RequestBody AccountOpenRequestDTO request) {
         return ResponseEntity.ok(accountService.openAccount(request));
     }
 
@@ -50,7 +51,7 @@ public class AccountController {
     @PostMapping("/{accountId}/deposit")
     public ResponseEntity<AccountResponseDTO> deposit(
             @PathVariable Long accountId,
-            @RequestBody DepositRequestDTO request) {
+            @Valid @RequestBody DepositRequestDTO request) {
         return ResponseEntity.ok(accountService.deposit(accountId, request));
     }
 
@@ -58,13 +59,13 @@ public class AccountController {
     @PostMapping("/{accountId}/withdraw")
     public ResponseEntity<AccountResponseDTO> withdraw(
             @PathVariable Long accountId,
-            @RequestBody WithdrawRequestDTO request) {
+            @Valid @RequestBody WithdrawRequestDTO request) {
         return ResponseEntity.ok(accountService.withdraw(accountId, request));
     }
 
     @Operation(summary = "Transfer money")
     @PostMapping("/transfer")
-    public ResponseEntity<AccountResponseDTO> transfer(@RequestBody TransferRequestDTO request) {
+    public ResponseEntity<AccountResponseDTO> transfer(@Valid @RequestBody TransferRequestDTO request) {
         return ResponseEntity.ok(accountService.transfer(request));
     }
 

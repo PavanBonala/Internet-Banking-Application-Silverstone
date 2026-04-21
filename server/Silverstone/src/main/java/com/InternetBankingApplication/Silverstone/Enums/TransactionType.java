@@ -5,5 +5,11 @@ public enum TransactionType {
     DEPOSIT,
     WITHDRAWAL,
     PAYMENT,
-    INTEREST
+    INTEREST,
+    TRAVEL,
+    SIP,
+    FIXED_DEPOSIT,
+    BILL_PAYMENT,
+    INSURANCE,
+    LOAN_EMI
 }

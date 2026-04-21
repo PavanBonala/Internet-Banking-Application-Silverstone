@@ -3,6 +3,7 @@ package com.InternetBankingApplication.Silverstone.Controllers;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
 
 import com.InternetBankingApplication.Silverstone.DTOs.CustomerProfileDTO;
 import com.InternetBankingApplication.Silverstone.DTOs.CustomerRegistrationRequestDTO;
@@ -25,7 +26,7 @@ public class CustomerController {
     @Operation(summary = "Register a new customer")
     @PostMapping("/register")
     public ResponseEntity<CustomerRegistrationResponseDTO> registerCustomer(
-            @RequestBody CustomerRegistrationRequestDTO request) {
+            @Valid @RequestBody CustomerRegistrationRequestDTO request) {
         return ResponseEntity.ok(customerService.registerCustomer(request));
     }
 
@@ -39,7 +40,7 @@ public class CustomerController {
     @PutMapping("/{customerId}")
     public ResponseEntity<CustomerProfileDTO> updateProfile(
             @PathVariable Long customerId,
-            @RequestBody CustomerProfileDTO dto) {
+            @Valid @RequestBody CustomerProfileDTO dto) {
         return ResponseEntity.ok(customerService.updateProfile(customerId, dto));
     }
 }

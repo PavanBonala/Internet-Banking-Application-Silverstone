@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
 
 import com.InternetBankingApplication.Silverstone.DTOs.InsuranceClaimRequestDTO;
 import com.InternetBankingApplication.Silverstone.DTOs.InsuranceClaimResponseDTO;
@@ -42,7 +43,7 @@ public class InsuranceController {
     @PostMapping("/{customerId}")
     public ResponseEntity<InsurancePolicyResponseDTO> purchaseInsurance(
             @PathVariable Long customerId,
-            @RequestBody InsurancePolicyRequestDTO request) {
+            @Valid @RequestBody InsurancePolicyRequestDTO request) {
         return ResponseEntity.ok(insuranceService.purchaseInsurance(customerId, request));
     }
 
@@ -62,7 +63,7 @@ public class InsuranceController {
     @PostMapping("/{policyId}/claim")
     public ResponseEntity<InsuranceClaimResponseDTO> fileClaim(
             @PathVariable Long policyId,
-            @RequestBody InsuranceClaimRequestDTO request) {
+            @Valid @RequestBody InsuranceClaimRequestDTO request) {
         return ResponseEntity.ok(insuranceService.fileClaim(policyId, request));
     }
 }

@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
 
 import com.InternetBankingApplication.Silverstone.DTOs.TravelBookingRequestDTO;
 import com.InternetBankingApplication.Silverstone.DTOs.TravelBookingResponseDTO;
@@ -41,7 +42,7 @@ public class TravelController {
     @PostMapping("/{customerId}")
     public ResponseEntity<TravelBookingResponseDTO> bookTravel(
             @PathVariable Long customerId,
-            @RequestBody TravelBookingRequestDTO request) {
+            @Valid @RequestBody TravelBookingRequestDTO request) {
         return ResponseEntity.ok(travelService.bookTravel(customerId, request));
     }
 

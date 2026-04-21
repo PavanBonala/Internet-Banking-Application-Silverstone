@@ -4,13 +4,18 @@ import { clearSession } from "../utils/auth";
 import "../pages/admin.css";
 
 const adminTabs = [
-  { key: "overview",   label: "Overview",     path: "/admin" },
-  { key: "customers",  label: "Customers",    path: "/admin/customers" },
-  { key: "accounts",   label: "Accounts",     path: "/admin/accounts" },
-  { key: "ledger",     label: "Ledger",        path: "/admin/ledger" },
-  { key: "fraud",      label: "Fraud Alerts", path: "/admin/fraud" },
-  { key: "modules",    label: "Modules",       path: "/admin/modules" },
-  { key: "audit",      label: "Audit Log",     path: "/admin/audit" },
+  { key: "overview",       label: "Overview",       path: "/admin" },
+  { key: "customers",      label: "Customers",      path: "/admin/customers" },
+  { key: "accounts",       label: "Accounts",       path: "/admin/accounts" },
+  { key: "ledger",         label: "Ledger",          path: "/admin/ledger" },
+  { key: "fraud",          label: "Fraud Alerts",   path: "/admin/fraud" },
+  { key: "modules",        label: "Modules",         path: "/admin/modules" },
+  { key: "audit",          label: "Audit Log",       path: "/admin/audit" },
+  { key: "loans",          label: "Loans",           path: "/admin/loans" },
+  { key: "cards",          label: "Cards",           path: "/admin/cards" },
+  { key: "rewards",        label: "Rewards",         path: "/admin/rewards" },
+  { key: "travel",         label: "Travel",          path: "/admin/travel" },
+  { key: "notifications",  label: "Notifications",  path: "/admin/notifications" },
 ];
 
 export default function AdminNavbar() {
@@ -62,15 +67,6 @@ export default function AdminNavbar() {
           </Link>
         ))}
       </nav>
-
-      <div className="ax-nav-subnav">
-        <div className="ax-status-indicator">
-          <span className="ax-status-dot" aria-hidden="true" />
-          <span className="ax-nav-subnav-text">Systems operational</span>
-        </div>
-        <span className="ax-nav-subnav-sep" aria-hidden="true" />
-        <span className="ax-nav-subnav-text">Central Authority · All admin actions are permanently logged</span>
-      </div>
     </header>
   );
 }

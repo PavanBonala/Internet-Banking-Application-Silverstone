@@ -3,6 +3,9 @@ package com.InternetBankingApplication.Silverstone.Controllers;
 import com.InternetBankingApplication.Silverstone.DTOs.*;
 import com.InternetBankingApplication.Silverstone.Services.AuthService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.data.jpa.mapping.JpaMetamodelMappingContext;
+import org.springframework.context.annotation.Import;
+import com.InternetBankingApplication.Silverstone.Config.SecurityConfig;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -16,7 +19,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+/**
+ * AuthController - 11 test cases covering all 5 endpoints.
+ */
 @WebMvcTest(AuthController.class)
+@MockBean(JpaMetamodelMappingContext.class)
+@Import(SecurityConfig.class)
 @DisplayName("Auth Controller Tests")
 class AuthControllerTest {
 
@@ -24,184 +32,127 @@ class AuthControllerTest {
     @Autowired ObjectMapper objectMapper;
     @MockBean  AuthService authService;
 
-    // ── helpers ────────────────────────────────────────────────────────────────
-
-    private AuthResponseDTO successResponse(String message) {
-        AuthResponseDTO dto = new AuthResponseDTO();
-        dto.setMessage(message);
-        dto.setSuccess(true);
-        return dto;
+    private AuthResponseDTO ok(String msg) {
+        AuthResponseDTO r = new AuthResponseDTO(); r.setSuccess(true); r.setMessage(msg); return r;
     }
 
-    // ── 1. Login — happy path ──────────────────────────────────────────────────
+    // POST /api/auth/login
 
-    @Test @DisplayName("POST /api/auth/login — valid credentials returns 200")
-    void login_validCredentials_returns200() throws Exception {
+    @Test @DisplayName("LOGIN-1: valid credentials returns 200 success=true")
+    void login_valid_200() throws Exception {
         LoginRequestDTO req = new LoginRequestDTO();
-        req.setUserId(1L);
-        req.setPassword("Test@1234");
-
-        Mockito.when(authService.login(any())).thenReturn(successResponse("OTP sent to registered email"));
-
-        mockMvc.perform(post("/api/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
+        req.setUserId(1L); req.setPassword("Test@1234");
+        AuthResponseDTO r = ok("OTP sent"); r.setOtpSent(true);
+        Mockito.when(authService.login(any())).thenReturn(r);
+        mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.otpSent").value(true));
     }
 
-    // ── 2. Login — missing userId (validation) ────────────────────────────────
-
-    @Test @DisplayName("POST /api/auth/login — null userId returns 400")
-    void login_nullUserId_returns400() throws Exception {
-        LoginRequestDTO req = new LoginRequestDTO();
-        req.setPassword("Test@1234");
-        // userId intentionally null
-
-        mockMvc.perform(post("/api/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(req)))
+    @Test @DisplayName("LOGIN-2: null userId returns 400")
+    void login_nullUserId_400() throws Exception {
+        mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\":\"Test@1234\"}"))
                 .andExpect(status().isBadRequest());
     }
 
-    // ── 3. Login — wrong credentials triggers service exception ───────────────
+    @Test @DisplayName("LOGIN-3: null password returns 400")
+    void login_nullPassword_400() throws Exception {
+        mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"userId\":1}"))
+                .andExpect(status().isBadRequest());
+    }
 
-    @Test @DisplayName("POST /api/auth/login — wrong password returns error from service")
-    void login_wrongPassword_propagatesException() throws Exception {
+    @Test @DisplayName("LOGIN-4: wrong credentials - service throws, returns 500")
+    void login_wrongCredentials_500() throws Exception {
         LoginRequestDTO req = new LoginRequestDTO();
-        req.setUserId(999L);
-        req.setPassword("wrong");
-
+        req.setUserId(99L); req.setPassword("wrong");
         Mockito.when(authService.login(any())).thenThrow(new RuntimeException("Invalid credentials"));
-
-        mockMvc.perform(post("/api/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().is5xxServerError());
     }
 
-    // ── 4. Resend OTP — valid userId ──────────────────────────────────────────
+    // POST /api/auth/resend-otp
 
-    @Test @DisplayName("POST /api/auth/resend-otp — valid userId returns 200")
-    void resendOtp_valid_returns200() throws Exception {
-        OtpRequestDTO req = new OtpRequestDTO();
-        req.setUserId(1L);
-
-        Mockito.when(authService.resendOtp(any())).thenReturn(successResponse("OTP resent"));
-
-        mockMvc.perform(post("/api/auth/resend-otp")
-                        .contentType(MediaType.APPLICATION_JSON)
+    @Test @DisplayName("RESEND-OTP-1: valid userId returns 200 otpSent=true")
+    void resendOtp_valid_200() throws Exception {
+        OtpRequestDTO req = new OtpRequestDTO(); req.setUserId(1L);
+        AuthResponseDTO r = ok("OTP resent"); r.setOtpSent(true);
+        Mockito.when(authService.resendOtp(any())).thenReturn(r);
+        mockMvc.perform(post("/api/auth/resend-otp").contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk()).andExpect(jsonPath("$.otpSent").value(true));
     }
 
-    // ── 5. Resend OTP — missing body returns 400 ──────────────────────────────
-
-    @Test @DisplayName("POST /api/auth/resend-otp — empty body returns 400")
-    void resendOtp_emptyBody_returns400() throws Exception {
-        mockMvc.perform(post("/api/auth/resend-otp")
-                        .contentType(MediaType.APPLICATION_JSON)
+    @Test @DisplayName("RESEND-OTP-2: null userId returns 400")
+    void resendOtp_nullUserId_400() throws Exception {
+        mockMvc.perform(post("/api/auth/resend-otp").contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isBadRequest());
     }
 
-    // ── 6. Verify OTP — correct code ─────────────────────────────────────────
+    // POST /api/auth/verify-otp
 
-    @Test @DisplayName("POST /api/auth/verify-otp — correct OTP returns 200 with token")
-    void verifyOtp_correctCode_returns200() throws Exception {
+    @Test @DisplayName("VERIFY-OTP-1: correct OTP returns 200 otpVerified=true")
+    void verifyOtp_correct_200() throws Exception {
         OtpVerificationRequestDTO req = new OtpVerificationRequestDTO();
-        req.setUserId(1L);
-        req.setOtp("123456");
-
-        AuthResponseDTO resp = successResponse("Login successful");
-        resp.setToken("mock-jwt-token");
-        Mockito.when(authService.verifyOtp(any())).thenReturn(resp);
-
-        mockMvc.perform(post("/api/auth/verify-otp")
-                        .contentType(MediaType.APPLICATION_JSON)
+        req.setUserId(1L); req.setOtp("123456");
+        AuthResponseDTO r = ok("Login successful"); r.setOtpVerified(true);
+        Mockito.when(authService.verifyOtp(any())).thenReturn(r);
+        mockMvc.perform(post("/api/auth/verify-otp").contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.token").value("mock-jwt-token"));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.otpVerified").value(true));
     }
 
-    // ── 7. Verify OTP — wrong code ────────────────────────────────────────────
-
-    @Test @DisplayName("POST /api/auth/verify-otp — expired OTP propagates exception")
-    void verifyOtp_expired_propagatesException() throws Exception {
-        OtpVerificationRequestDTO req = new OtpVerificationRequestDTO();
-        req.setUserId(1L);
-        req.setOtp("000000");
-
-        Mockito.when(authService.verifyOtp(any())).thenThrow(new RuntimeException("OTP expired or invalid"));
-
-        mockMvc.perform(post("/api/auth/verify-otp")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(req)))
-                .andExpect(status().is5xxServerError());
+    @Test @DisplayName("VERIFY-OTP-2: blank otp returns 400")
+    void verifyOtp_blankOtp_400() throws Exception {
+        mockMvc.perform(post("/api/auth/verify-otp").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"userId\":1,\"otp\":\"\"}"))
+                .andExpect(status().isBadRequest());
     }
 
-    // ── 8. Forgot password — valid email ─────────────────────────────────────
+    // POST /api/auth/forgot-password
 
-    @Test @DisplayName("POST /api/auth/forgot-password — valid email returns 200")
-    void forgotPassword_validEmail_returns200() throws Exception {
+    @Test @DisplayName("FORGOT-PWD-1: valid userId + password returns 200")
+    void forgotPassword_valid_200() throws Exception {
         ForgotPasswordRequestDTO req = new ForgotPasswordRequestDTO();
-        req.setEmailId("user@test.com");
-
-        Mockito.when(authService.forgotPassword(any())).thenReturn(successResponse("Reset OTP sent"));
-
-        mockMvc.perform(post("/api/auth/forgot-password")
-                        .contentType(MediaType.APPLICATION_JSON)
+        req.setUserId(1L); req.setNewPassword("NewPass@123"); req.setConfirmPassword("NewPass@123");
+        Mockito.when(authService.forgotPassword(any())).thenReturn(ok("OTP sent for reset"));
+        mockMvc.perform(post("/api/auth/forgot-password").contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isOk());
     }
 
-    // ── 9. Forgot password — unknown email ────────────────────────────────────
-
-    @Test @DisplayName("POST /api/auth/forgot-password — unknown email propagates exception")
-    void forgotPassword_unknownEmail_propagatesException() throws Exception {
+    @Test @DisplayName("FORGOT-PWD-2: password too short (< 6 chars) returns 400")
+    void forgotPassword_shortPwd_400() throws Exception {
         ForgotPasswordRequestDTO req = new ForgotPasswordRequestDTO();
-        req.setEmailId("nobody@example.com");
-
-        Mockito.when(authService.forgotPassword(any())).thenThrow(new RuntimeException("Email not found"));
-
-        mockMvc.perform(post("/api/auth/forgot-password")
-                        .contentType(MediaType.APPLICATION_JSON)
+        req.setUserId(1L); req.setNewPassword("ab"); req.setConfirmPassword("ab");
+        mockMvc.perform(post("/api/auth/forgot-password").contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
-                .andExpect(status().is5xxServerError());
+                .andExpect(status().isBadRequest());
     }
 
-    // ── 10. Forgot password verify — success ─────────────────────────────────
+    // POST /api/auth/forgot-password/verify
 
-    @Test @DisplayName("POST /api/auth/forgot-password/verify — valid OTP + new password returns 200")
-    void forgotPasswordVerify_valid_returns200() throws Exception {
+    @Test @DisplayName("FORGOT-VERIFY-1: valid OTP returns 200 success=true")
+    void forgotPasswordVerify_valid_200() throws Exception {
         ForgotPasswordVerifyDTO req = new ForgotPasswordVerifyDTO();
-        req.setEmailId("user@test.com");
-        req.setOtp("654321");
-        req.setNewPassword("NewPass@123");
-
-        Mockito.when(authService.forgotPasswordVerify(any())).thenReturn(successResponse("Password updated"));
-
-        mockMvc.perform(post("/api/auth/forgot-password/verify")
-                        .contentType(MediaType.APPLICATION_JSON)
+        req.setUserId(1L); req.setOtp("654321");
+        Mockito.when(authService.forgotPasswordVerify(any())).thenReturn(ok("Password updated"));
+        mockMvc.perform(post("/api/auth/forgot-password/verify").contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true));
     }
 
-    // ── 11. Forgot password verify — invalid OTP ─────────────────────────────
-
-    @Test @DisplayName("POST /api/auth/forgot-password/verify — bad OTP propagates exception")
-    void forgotPasswordVerify_badOtp_propagatesException() throws Exception {
+    @Test @DisplayName("FORGOT-VERIFY-2: blank OTP returns 400")
+    void forgotPasswordVerify_blankOtp_400() throws Exception {
         ForgotPasswordVerifyDTO req = new ForgotPasswordVerifyDTO();
-        req.setEmailId("user@test.com");
-        req.setOtp("000000");
-        req.setNewPassword("password");
-
-        Mockito.when(authService.forgotPasswordVerify(any())).thenThrow(new RuntimeException("Invalid OTP"));
-
-        mockMvc.perform(post("/api/auth/forgot-password/verify")
-                        .contentType(MediaType.APPLICATION_JSON)
+        req.setUserId(1L); req.setOtp("");
+        mockMvc.perform(post("/api/auth/forgot-password/verify").contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
-                .andExpect(status().is5xxServerError());
+                .andExpect(status().isBadRequest());
     }
 }
