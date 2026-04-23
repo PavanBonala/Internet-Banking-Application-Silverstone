@@ -29,19 +29,19 @@ const AMEX_SLOT_CONFIG = [
   {
     slotKey: "platinum", slotLabel: "Platinum", title: "Silverstone Amex Platinum",
     category: "TRAVEL", annualFee: 4500, networkBrand: "AMEX", cardFamily: "CREDIT",
-    shortDescription: "Elite travel privileges, exclusive lounge access, and premium concierge services worldwide.",
+    shortDescription: "Brushed silver-titanium prestige. Elite travel privileges, exclusive lounge access, and premium concierge services worldwide.",
     icon: "✦", accent: "#C9A84C",
   },
   {
     slotKey: "gold", slotLabel: "Gold", title: "Silverstone Amex Gold",
     category: "REWARDS", annualFee: 2800, networkBrand: "AMEX", cardFamily: "CREDIT",
-    shortDescription: "Enhanced rewards on dining and travel, with integrated benefits and merchant partnerships.",
+    shortDescription: "Warm 24-karat gold. Enhanced rewards on dining and travel, with integrated benefits and merchant partnerships.",
     icon: "◆", accent: "#B8860B",
   },
   {
     slotKey: "centurion", slotLabel: "Centurion", title: "Silverstone Amex Centurion",
     category: "PREMIUM", annualFee: 8500, networkBrand: "AMEX", cardFamily: "CREDIT",
-    shortDescription: "The invitation-only black card: unlimited premium services, personal concierge, and signature lifestyle benefits.",
+    shortDescription: "Matte obsidian black. The invitation-only card: unlimited premium services, personal concierge, and signature lifestyle benefits.",
     icon: "◉", accent: "#555",
   },
 ];
@@ -50,17 +50,19 @@ function buildAmexTrio(products = []) {
   const amexCards = sortCardsByNetworkPriority(
     products.filter(p => normalizeNetworkBrand(p.networkBrand) === "AMEX")
   );
+  const fallbackBase = amexCards[0] || null;
   return AMEX_SLOT_CONFIG.map((slot, i) => {
     const src = amexCards[i] || amexCards[0];
-    if (!src) return { ...slot, productId: `amex-slot-${slot.slotKey}`, slug: `silverstone-amex-${slot.slotKey}`, amexSlotLabel: slot.slotLabel, amexSlotKey: slot.slotKey };
+    const base = src || { productId: `amex-slot-${slot.slotKey}`, slug: `silverstone-amex-${slot.slotKey}`, cardFamily: "CREDIT", networkBrand: "AMEX" };
     return {
-      ...src,
-      productId: src.productId ?? `amex-slot-${slot.slotKey}`,
-      slug: src.slug || `silverstone-amex-${slot.slotKey}`,
-      productName: src.productName || slot.title,
-      shortDescription: src.shortDescription || slot.shortDescription,
-      category: src.category || slot.category,
-      annualFee: Number(src.annualFee || slot.annualFee),
+      ...base,
+      productId: base.productId ?? `amex-slot-${slot.slotKey}`,
+      slug: base.slug || `silverstone-amex-${slot.slotKey}`,
+      // Force slot-specific name so BrandedCard resolves correct metal color
+      productName: slot.title,
+      shortDescription: slot.shortDescription,
+      category: slot.category,
+      annualFee: Number(slot.annualFee),
       networkBrand: "AMEX",
       amexSlotLabel: slot.slotLabel,
       amexSlotKey: slot.slotKey,

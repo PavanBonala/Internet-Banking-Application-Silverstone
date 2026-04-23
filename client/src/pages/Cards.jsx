@@ -34,17 +34,20 @@ const AMEX_SLOT_CONFIG = [
   {
     slotKey: "platinum", slotLabel: "Platinum", title: "Silverstone Amex Platinum",
     category: "TRAVEL", annualFee: 4500,
-    shortDescription: "Elite travel privileges, exclusive lounge access, and premium concierge services worldwide.",
+    shortDescription: "Brushed silver-titanium prestige. Elite travel privileges, exclusive lounge access, and premium concierge services worldwide.",
+    tagline: "Best for Travelers",
   },
   {
     slotKey: "gold", slotLabel: "Gold", title: "Silverstone Amex Gold",
     category: "REWARDS", annualFee: 2800,
-    shortDescription: "Enhanced rewards on dining and travel, with integrated benefits and merchant partnerships.",
+    shortDescription: "Warm 24-karat gold. Enhanced rewards on dining and travel, with integrated benefits and merchant partnerships.",
+    tagline: "Best for Rewards",
   },
   {
     slotKey: "centurion", slotLabel: "Centurion", title: "Silverstone Amex Centurion",
     category: "PREMIUM", annualFee: 8500,
-    shortDescription: "The invitation-only black card: unlimited premium services, personal concierge, and signature lifestyle benefits.",
+    shortDescription: "Matte obsidian black. The invitation-only card: unlimited premium services, personal concierge, and signature lifestyle benefits.",
+    tagline: "Most Exclusive",
   },
 ];
 
@@ -64,13 +67,15 @@ function buildAmexTrio(products = []) {
       ...fallbackBase, ...source,
       productId: source.productId ?? `amex-slot-${slot.slotKey}`,
       slug: source.slug || `silverstone-amex-${slot.slotKey}`,
-      productName: source.productName || slot.title,
-      shortDescription: source.shortDescription || slot.shortDescription,
-      category: source.category || slot.category,
-      annualFee: Number(source.annualFee || slot.annualFee),
+      // Always use slot-specific name/description so resolveAmexMetal returns correct metal
+      productName: slot.title,
+      shortDescription: slot.shortDescription,
+      category: slot.category,
+      annualFee: Number(slot.annualFee),
       networkBrand: "AMEX",
       amexSlotLabel: slot.slotLabel,
       amexSlotKey: slot.slotKey,
+      amexTagline: slot.tagline,
     };
   });
 }
@@ -453,7 +458,19 @@ export default function Cards({ customerId, onBack }) {
     <div className="cc-shell">
       <style>{CSS}</style>
 
-      {showCompare && (
+      {showCompare && (() => {
+        /* ── Recommendation logic ── */
+        const fees = compareList.map(p => Number(p.annualFee || 0));
+        const minFee = Math.min(...fees);
+        const maxFee = Math.max(...fees);
+        const rec = {
+          bestValue:   compareList.find(p => Number(p.annualFee||0) === minFee),
+          mostPremium: compareList.find(p => Number(p.annualFee||0) === maxFee),
+          bestTravel:  compareList.find(p => (p.category||"").toUpperCase() === "TRAVEL") || null,
+          bestRewards: compareList.find(p => (p.category||"").toUpperCase() === "REWARDS") || null,
+          noCredit:    compareList.find(p => !p.creditCheckRequired) || null,
+        };
+        return (
         <div className="cc-compare-overlay" onClick={() => setShowCompare(false)}>
           <div className="cc-compare-modal" onClick={e => e.stopPropagation()}>
             <div className="cc-compare-modal-head">
@@ -461,7 +478,7 @@ export default function Cards({ customerId, onBack }) {
                 <div className="cc-compare-modal-eye">Comparison Engine</div>
                 <div className="cc-compare-modal-title">Card Side-by-Side</div>
               </div>
-              <button className="cc-compare-close" onClick={() => setShowCompare(false)}>X</button>
+              <button className="cc-compare-close" onClick={() => setShowCompare(false)}>✕</button>
             </div>
             <div className="cc-compare-body">
               <table className="cc-compare-table">
@@ -476,15 +493,15 @@ export default function Cards({ customerId, onBack }) {
                     ["Network",          p => p.networkBrand],
                     ["Card Family",      p => p.cardFamily],
                     ["Category",         p => p.category],
-                    ["Annual Fee",       p => `INR${Number(p.annualFee||0).toLocaleString("en-IN")}`],
-                    ["Joining Fee",      p => `INR${Number(p.joiningFee||0).toLocaleString("en-IN")}`],
-                    ["Default Limit",    p => p.defaultCreditLimit ? `INR${Number(p.defaultCreditLimit).toLocaleString("en-IN")}` : "N/A"],
-                    ["Max Limit",        p => p.maxCreditLimit ? `INR${Number(p.maxCreditLimit).toLocaleString("en-IN")}` : "N/A"],
+                    ["Annual Fee",       p => `₹${Number(p.annualFee||0).toLocaleString("en-IN")}`],
+                    ["Joining Fee",      p => `₹${Number(p.joiningFee||0).toLocaleString("en-IN")}`],
+                    ["Default Limit",    p => p.defaultCreditLimit ? `₹${Number(p.defaultCreditLimit).toLocaleString("en-IN")}` : "N/A"],
+                    ["Max Limit",        p => p.maxCreditLimit ? `₹${Number(p.maxCreditLimit).toLocaleString("en-IN")}` : "N/A"],
                     ["Min Credit Score", p => p.minCreditScore > 0 ? String(p.minCreditScore) : "Not Required"],
                     ["Credit Check",     p => p.creditCheckRequired ? "Required" : "Not Required"],
-                    ["Virtual Card",     p => p.virtualCardEnabled ? "Available" : "N/A"],
-                    ["EMI",              p => p.emiEnabled ? "Available" : "N/A"],
-                    ["Forex",            p => p.forexEnabled ? "Available" : "N/A"],
+                    ["Virtual Card",     p => p.virtualCardEnabled ? "✓ Available" : "—"],
+                    ["EMI",              p => p.emiEnabled ? "✓ Available" : "—"],
+                    ["Forex",            p => p.forexEnabled ? "✓ Available" : "—"],
                     ["Benefits",         p => p.benefitsSummary || "N/A"],
                   ].map(([label, fn]) => (
                     <tr key={label}>
@@ -495,6 +512,49 @@ export default function Cards({ customerId, onBack }) {
                 </tbody>
               </table>
             </div>
+
+            {/* ── Our Recommendations ── */}
+            <div style={{ padding: "20px 28px", borderTop: "1px solid var(--cc-border)", background: "var(--cc-card2)" }}>
+              <div style={{ fontSize: 9, fontWeight: 800, letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--cc-sub)", marginBottom: 12 }}>Our Recommendation</div>
+              <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                {rec.bestValue && (
+                  <div style={{ flex: "1 1 180px", padding: "12px 16px", borderRadius: 10, background: "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.2)" }}>
+                    <div style={{ fontSize: 10, fontWeight: 800, color: "#10b981", letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 4 }}>💰 Best Value</div>
+                    <div style={{ fontWeight: 700, fontSize: 13, color: "var(--cc-text)", marginBottom: 2 }}>{rec.bestValue.productName}</div>
+                    <div style={{ fontSize: 11, color: "var(--cc-sub)" }}>Lowest annual fee — ₹{Number(rec.bestValue.annualFee||0).toLocaleString("en-IN")}/yr</div>
+                  </div>
+                )}
+                {rec.mostPremium && rec.mostPremium.productId !== rec.bestValue?.productId && (
+                  <div style={{ flex: "1 1 180px", padding: "12px 16px", borderRadius: 10, background: "rgba(99,102,241,0.08)", border: "1px solid rgba(99,102,241,0.2)" }}>
+                    <div style={{ fontSize: 10, fontWeight: 800, color: "#818cf8", letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 4 }}>⭐ Most Premium</div>
+                    <div style={{ fontWeight: 700, fontSize: 13, color: "var(--cc-text)", marginBottom: 2 }}>{rec.mostPremium.productName}</div>
+                    <div style={{ fontSize: 11, color: "var(--cc-sub)" }}>Highest tier — ₹{Number(rec.mostPremium.annualFee||0).toLocaleString("en-IN")}/yr</div>
+                  </div>
+                )}
+                {rec.bestTravel && (
+                  <div style={{ flex: "1 1 180px", padding: "12px 16px", borderRadius: 10, background: "rgba(59,130,246,0.08)", border: "1px solid rgba(59,130,246,0.2)" }}>
+                    <div style={{ fontSize: 10, fontWeight: 800, color: "#60a5fa", letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 4 }}>✈️ Best for Travel</div>
+                    <div style={{ fontWeight: 700, fontSize: 13, color: "var(--cc-text)", marginBottom: 2 }}>{rec.bestTravel.productName}</div>
+                    <div style={{ fontSize: 11, color: "var(--cc-sub)" }}>Lounge access, travel insurance</div>
+                  </div>
+                )}
+                {rec.bestRewards && (
+                  <div style={{ flex: "1 1 180px", padding: "12px 16px", borderRadius: 10, background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.2)" }}>
+                    <div style={{ fontSize: 10, fontWeight: 800, color: "#f59e0b", letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 4 }}>🎁 Best for Rewards</div>
+                    <div style={{ fontWeight: 700, fontSize: 13, color: "var(--cc-text)", marginBottom: 2 }}>{rec.bestRewards.productName}</div>
+                    <div style={{ fontSize: 11, color: "var(--cc-sub)" }}>Points on dining, shopping & more</div>
+                  </div>
+                )}
+                {rec.noCredit && (
+                  <div style={{ flex: "1 1 180px", padding: "12px 16px", borderRadius: 10, background: "rgba(16,185,129,0.06)", border: "1px solid rgba(16,185,129,0.15)" }}>
+                    <div style={{ fontSize: 10, fontWeight: 800, color: "#34d399", letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 4 }}>✅ No Credit Check</div>
+                    <div style={{ fontWeight: 700, fontSize: 13, color: "var(--cc-text)", marginBottom: 2 }}>{rec.noCredit.productName}</div>
+                    <div style={{ fontSize: 11, color: "var(--cc-sub)" }}>Apply without credit history</div>
+                  </div>
+                )}
+              </div>
+            </div>
+
             <div className="cc-compare-actions">
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                 {compareList.map(p => (
@@ -507,7 +567,8 @@ export default function Cards({ customerId, onBack }) {
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       <Navbar activeTab="cards" onLogout={logout} />
 
@@ -601,7 +662,7 @@ export default function Cards({ customerId, onBack }) {
           <div className="cards-amex-trio-head">
             <div>
               <div className="cc-section-eye">American Express Trio</div>
-              <h3 style={{ margin: "0 0 6px", fontSize: 18, fontWeight: 800, color: "var(--cc-text)" }}>Gold - Platinum - Centurion</h3>
+              <h3 style={{ margin: "0 0 6px", fontSize: 18, fontWeight: 800, color: "var(--cc-text)" }}>Platinum · Gold · Centurion</h3>
             </div>
           </div>
           <div className="cards-amex-trio-grid">

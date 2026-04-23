@@ -3,6 +3,7 @@ import { Navigate, useNavigate, Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { clearSession, getSession } from "../utils/auth";
+import { saveAlert } from "../utils/alerts";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
 
@@ -102,6 +103,23 @@ export default function PremierHub() {
   const [receiverAccountNumber, setReceiverAccountNumber] = useState("");
   const [password, setPassword] = useState("");
 
+  /* ── separate form state per action ── */
+  const [depositForm, setDepositForm]   = useState({ accountId: "", amount: "" });
+  const [withdrawForm, setWithdrawForm] = useState({ accountId: "", amount: "", password: "" });
+  const [transferForm, setTransferForm] = useState({ senderAccountNumber: "", receiverAccountNumber: "", amount: "", password: "" });
+
+  /* ── toast notifications ── */
+  const [toasts, setToasts] = useState([]);
+
+  const addToast = (message, type = "success") => {
+    const id = Date.now();
+    setToasts(prev => [...prev, { id, message, type }]);
+    setTimeout(() => {
+      setToasts(prev => prev.map(t => t.id === id ? { ...t, leaving: true } : t));
+      setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 320);
+    }, 4200);
+  };
+
   /* ── live market state ── */
   const [crypto, setCrypto] = useState(null);
   const [news, setNews] = useState([]);
@@ -181,9 +199,45 @@ export default function PremierHub() {
 
   /* ── actions ── */
   const openAccount = async () => { try { await request("/api/accounts", "POST", { customerId, accountType, initialDeposit: 0 }); await loadAccounts(); setMessage("Account created"); } catch (e) { setMessage(e.message); } };
-  const deposit = async () => { try { await request(`/api/accounts/${accountId}/deposit`, "POST", { amount: Number(amount) }); await loadAccounts(); setMessage("Deposit successful"); } catch (e) { setMessage(e.message); } };
-  const withdraw = async () => { try { await request(`/api/accounts/${accountId}/withdraw`, "POST", { userId, password, amount: Number(amount) }); await loadAccounts(); setMessage("Withdrawal successful"); } catch (e) { setMessage(e.message); } };
-  const transfer = async () => { try { await request("/api/accounts/transfer", "POST", { userId, password, senderAccountNumber: accountNumber, receiverAccountNumber, amount: Number(amount) }); await loadAccounts(); setMessage("Transfer successful"); } catch (e) { setMessage(e.message); } };
+  const deposit = async () => {
+    try {
+      await request(`/api/accounts/${depositForm.accountId}/deposit`, "POST", { amount: Number(depositForm.amount) });
+      await loadAccounts();
+      const msg = `₹${Number(depositForm.amount).toLocaleString("en-IN")} deposited successfully.`;
+      addToast(msg, "success");
+      saveAlert({ type: "success", title: "Deposit Successful", body: msg });
+      setDepositForm({ accountId: "", amount: "" });
+    } catch (e) {
+      addToast(e.message, "error");
+      saveAlert({ type: "error", title: "Deposit Failed", body: e.message });
+    }
+  };
+  const withdraw = async () => {
+    try {
+      await request(`/api/accounts/${withdrawForm.accountId}/withdraw`, "POST", { userId, password: withdrawForm.password, amount: Number(withdrawForm.amount) });
+      await loadAccounts();
+      const msg = `₹${Number(withdrawForm.amount).toLocaleString("en-IN")} withdrawn successfully.`;
+      addToast(msg, "success");
+      saveAlert({ type: "success", title: "Withdrawal Successful", body: msg });
+      setWithdrawForm({ accountId: "", amount: "", password: "" });
+    } catch (e) {
+      addToast(e.message, "error");
+      saveAlert({ type: "error", title: "Withdrawal Failed", body: e.message });
+    }
+  };
+  const transfer = async () => {
+    try {
+      await request("/api/accounts/transfer", "POST", { userId, password: transferForm.password, senderAccountNumber: transferForm.senderAccountNumber, receiverAccountNumber: transferForm.receiverAccountNumber, amount: Number(transferForm.amount) });
+      await loadAccounts();
+      const msg = `₹${Number(transferForm.amount).toLocaleString("en-IN")} transferred to ${transferForm.receiverAccountNumber}.`;
+      addToast(msg, "success");
+      saveAlert({ type: "success", title: "Transfer Successful", body: msg });
+      setTransferForm({ senderAccountNumber: "", receiverAccountNumber: "", amount: "", password: "" });
+    } catch (e) {
+      addToast(e.message, "error");
+      saveAlert({ type: "error", title: "Transfer Failed", body: e.message });
+    }
+  };
 
   /* ── computed ── */
   const totalBalance = useMemo(() => accounts.reduce((s, a) => s + toNumber(a.balance), 0), [accounts]);
@@ -463,7 +517,93 @@ export default function PremierHub() {
         [data-theme="dark"] .ph-news-title { color: #d0d4e8; }
         [data-theme="dark"] .ph-sec-off { background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.32); }
         [data-theme="dark"] .ph-progress-bar { background: rgba(255,255,255,0.1); }
+
+        /* ── Toast notifications ── */
+        .ph-toast-wrap {
+          position: fixed; top: 22px; right: 22px; z-index: 9999;
+          display: flex; flex-direction: column; gap: 10px; pointer-events: none;
+          max-width: 360px; width: calc(100vw - 44px);
+        }
+        .ph-toast {
+          display: flex; align-items: flex-start; gap: 12px;
+          padding: 14px 18px; border-radius: 0;
+          pointer-events: all; cursor: default;
+          border: 1.5px solid; font-size: 13px; font-weight: 500;
+          font-family: "Plus Jakarta Sans","Manrope","Inter",sans-serif;
+          animation: ph-toastIn 0.28s cubic-bezier(.22,1,.36,1) both;
+          box-shadow: 0 8px 28px rgba(0,0,0,0.14), 0 2px 8px rgba(0,0,0,0.08);
+          line-height: 1.45;
+        }
+        .ph-toast.leaving { animation: ph-toastOut 0.28s ease both; }
+        .ph-toast--success { background: #f0fdf4; border-color: rgba(22,163,74,0.35); color: #14532d; }
+        .ph-toast--error   { background: #fef2f2; border-color: rgba(220,38,38,0.35);  color: #7f1d1d; }
+        .ph-toast--info    { background: #eff6ff; border-color: rgba(37,99,235,0.28);  color: #1e3a5f; }
+        .ph-toast-icon { font-size: 15px; flex-shrink: 0; line-height: 1.3; }
+        @keyframes ph-toastIn  { from { opacity:0; transform:translateX(30px) scale(.95); } to { opacity:1; transform:translateX(0) scale(1); } }
+        @keyframes ph-toastOut { from { opacity:1; transform:translateX(0);  } to { opacity:0; transform:translateX(30px) scale(.95); } }
+
+        /* ── Action section cards ── */
+        .ph-action-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; }
+        @media (max-width: 1100px) { .ph-action-grid { grid-template-columns: 1fr; } }
+
+        .ph-action-box {
+          background: #fff; border: 1.5px solid #D5DAE3; border-radius: 4px;
+          padding: 26px 26px 22px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .ph-action-box-header {
+          display: flex; align-items: center; gap: 12px; margin-bottom: 20px;
+          padding-bottom: 16px; border-bottom: 1.5px solid #E9ECF2;
+        }
+        .ph-action-box-icon {
+          width: 40px; height: 40px; border-radius: 4px; display: flex;
+          align-items: center; justify-content: center; flex-shrink: 0;
+          font-size: 16px; font-weight: 800;
+        }
+        .ph-action-box-title { font-size: 15px; font-weight: 700; color: #111; }
+        .ph-action-box-sub   { font-size: 12px; color: #64748b; margin-top: 2px; }
+        .ph-action-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+        .ph-action-label { font-size: 9px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: #94a3b8; }
+        .ph-action-input, .ph-action-select {
+          padding: 10px 13px; border: 1.5px solid #D5DAE3; background: #F8F9FB;
+          color: #111; font-size: 13px; font-family: "Manrope","Inter",sans-serif;
+          outline: none; width: 100%; box-sizing: border-box; border-radius: 0;
+          transition: border-color 0.15s; -webkit-appearance: none; appearance: none;
+        }
+        .ph-action-input:focus, .ph-action-select:focus { border-color: #111; }
+        .ph-action-input::placeholder { color: #94a3b8; }
+        .ph-action-submit {
+          width: 100%; padding: 12px; background: #111; color: #fff; border: none;
+          font-size: 10px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase;
+          font-family: "Plus Jakarta Sans","Manrope",sans-serif; cursor: pointer;
+          margin-top: 8px; transition: opacity 0.15s; border-radius: 0;
+        }
+        .ph-action-submit:hover:not(:disabled) { opacity: 0.82; }
+        .ph-action-submit:disabled { opacity: 0.38; cursor: not-allowed; }
+        .ph-action-submit.ph-submit--green { background: #16a34a; }
+        .ph-action-submit.ph-submit--blue  { background: #2563eb; }
+
+        [data-theme="dark"] .ph-action-box { background: #12151e; border-color: rgba(255,255,255,0.08); }
+        [data-theme="dark"] .ph-action-box-header { border-bottom-color: rgba(255,255,255,0.07); }
+        [data-theme="dark"] .ph-action-box-title { color: #f0f4ff; }
+        [data-theme="dark"] .ph-action-box-sub   { color: rgba(255,255,255,0.38); }
+        [data-theme="dark"] .ph-action-label      { color: rgba(255,255,255,0.28); }
+        [data-theme="dark"] .ph-action-input,
+        [data-theme="dark"] .ph-action-select     { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.1); color: #f0f4ff; }
+        [data-theme="dark"] .ph-action-input::placeholder { color: rgba(255,255,255,0.3); }
+        [data-theme="dark"] .ph-toast--success { background: #052e16; border-color: rgba(22,163,74,0.4); color: #6ee7b7; }
+        [data-theme="dark"] .ph-toast--error   { background: #450a0a; border-color: rgba(220,38,38,0.4); color: #fca5a5; }
+        [data-theme="dark"] .ph-toast--info    { background: #0c1a45; border-color: rgba(37,99,235,0.4); color: #93c5fd; }
       `}</style>
+
+      {/* ── Toast overlay ── */}
+      <div className="ph-toast-wrap" aria-live="polite">
+        {toasts.map(t => (
+          <div key={t.id} className={`ph-toast ph-toast--${t.type}${t.leaving ? " leaving" : ""}`}>
+            <span className="ph-toast-icon">{t.type === "success" ? "✓" : t.type === "error" ? "✕" : "ℹ"}</span>
+            <span>{t.message}</span>
+          </div>
+        ))}
+      </div>
 
       <Navbar activeTab="premier" onLogout={logout} />
 
@@ -650,30 +790,174 @@ export default function PremierHub() {
               </div>
             </div>
 
-            {/* Pay & Transfer box */}
-            <div className="ph-box ph-box-dark">
-              <p className="ph-kicker">Pay & Transfer</p>
-              <p className="ph-heading" style={{ color: "#fff" }}>Move Money Instantly</p>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 18 }}>
-                <select value={accountType} onChange={e => setAccountType(e.target.value)} style={{ padding: "10px 14px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.1)", background: "rgba(255,255,255,0.05)", color: "#e2e8f0", fontSize: 13 }}>
-                  <option value="SAVINGS">Savings</option>
-                  <option value="CURRENT">Current</option>
-                </select>
-                <button className="ph-btn" onClick={openAccount}>Open Account</button>
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 10 }}>
-                <input placeholder="Account ID" value={accountId} onChange={e => setAccountId(e.target.value)} style={{ padding: "10px 14px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.1)", background: "rgba(255,255,255,0.05)", color: "#fff", fontSize: 13 }} />
-                <input placeholder="Sender account" value={accountNumber} onChange={e => setAccountNumber(e.target.value)} style={{ padding: "10px 14px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.1)", background: "rgba(255,255,255,0.05)", color: "#fff", fontSize: 13 }} />
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 10 }}>
-                <input placeholder="Receiver account" value={receiverAccountNumber} onChange={e => setReceiverAccountNumber(e.target.value)} style={{ padding: "10px 14px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.1)", background: "rgba(255,255,255,0.05)", color: "#fff", fontSize: 13 }} />
-                <input placeholder="Amount" value={amount} onChange={e => setAmount(e.target.value)} style={{ padding: "10px 14px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.1)", background: "rgba(255,255,255,0.05)", color: "#fff", fontSize: 13 }} />
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr auto auto auto", gap: 10, marginTop: 10 }}>
-                <input type="password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} style={{ padding: "10px 14px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.1)", background: "rgba(255,255,255,0.05)", color: "#fff", fontSize: 13 }} />
-                <button className="ph-btn" onClick={transfer}>Send</button>
-                <button className="ph-btn" onClick={deposit}>Deposit</button>
-                <button className="ph-btn" onClick={withdraw} style={{ background: "transparent", borderColor: "rgba(255,255,255,0.15)", color: "#94a3b8" }}>Withdraw</button>
+            {/* ── ACTION SECTIONS: Deposit / Withdraw / Transfer ── */}
+            <div>
+              <p style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.2em", textTransform: "uppercase", color: "#94a3b8", marginBottom: 4 }}>Quick Actions</p>
+              <p style={{ fontSize: 18, fontWeight: 700, color: "var(--text-color,#111)", margin: "0 0 18px" }}>Move Money</p>
+              <div className="ph-action-grid">
+
+                {/* Deposit */}
+                <div className="ph-action-box">
+                  <div className="ph-action-box-header">
+                    <div className="ph-action-box-icon" style={{ background: "rgba(22,163,74,0.1)", color: "#16a34a" }}>↓</div>
+                    <div>
+                      <p className="ph-action-box-title">Deposit</p>
+                      <p className="ph-action-box-sub">Add funds to your account</p>
+                    </div>
+                  </div>
+                  <div className="ph-action-field">
+                    <label className="ph-action-label">Account</label>
+                    <select
+                      className="ph-action-select"
+                      value={depositForm.accountId}
+                      onChange={e => setDepositForm(f => ({ ...f, accountId: e.target.value }))}
+                    >
+                      <option value="">— Select account —</option>
+                      {accounts.map(a => (
+                        <option key={a.accountId} value={a.accountId}>
+                          {a.accountType} · ••{String(a.accountNumber || "").slice(-4)} · ₹{toNumber(a.balance).toLocaleString("en-IN")}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="ph-action-field">
+                    <label className="ph-action-label">Amount (₹)</label>
+                    <input
+                      className="ph-action-input"
+                      type="number"
+                      min="1"
+                      placeholder="e.g. 5000"
+                      value={depositForm.amount}
+                      onChange={e => setDepositForm(f => ({ ...f, amount: e.target.value }))}
+                    />
+                  </div>
+                  <button
+                    className="ph-action-submit ph-submit--green"
+                    onClick={deposit}
+                    disabled={!depositForm.accountId || !depositForm.amount}
+                  >
+                    Deposit Funds →
+                  </button>
+                </div>
+
+                {/* Withdraw */}
+                <div className="ph-action-box">
+                  <div className="ph-action-box-header">
+                    <div className="ph-action-box-icon" style={{ background: "rgba(220,38,38,0.08)", color: "#dc2626" }}>↑</div>
+                    <div>
+                      <p className="ph-action-box-title">Withdraw</p>
+                      <p className="ph-action-box-sub">Take funds from your account</p>
+                    </div>
+                  </div>
+                  <div className="ph-action-field">
+                    <label className="ph-action-label">Account</label>
+                    <select
+                      className="ph-action-select"
+                      value={withdrawForm.accountId}
+                      onChange={e => setWithdrawForm(f => ({ ...f, accountId: e.target.value }))}
+                    >
+                      <option value="">— Select account —</option>
+                      {accounts.map(a => (
+                        <option key={a.accountId} value={a.accountId}>
+                          {a.accountType} · ••{String(a.accountNumber || "").slice(-4)} · ₹{toNumber(a.balance).toLocaleString("en-IN")}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="ph-action-field">
+                    <label className="ph-action-label">Amount (₹)</label>
+                    <input
+                      className="ph-action-input"
+                      type="number"
+                      min="1"
+                      placeholder="e.g. 2000"
+                      value={withdrawForm.amount}
+                      onChange={e => setWithdrawForm(f => ({ ...f, amount: e.target.value }))}
+                    />
+                  </div>
+                  <div className="ph-action-field">
+                    <label className="ph-action-label">Password</label>
+                    <input
+                      className="ph-action-input"
+                      type="password"
+                      placeholder="Your login password"
+                      value={withdrawForm.password}
+                      onChange={e => setWithdrawForm(f => ({ ...f, password: e.target.value }))}
+                    />
+                  </div>
+                  <button
+                    className="ph-action-submit"
+                    style={{ background: "#dc2626" }}
+                    onClick={withdraw}
+                    disabled={!withdrawForm.accountId || !withdrawForm.amount || !withdrawForm.password}
+                  >
+                    Withdraw Funds →
+                  </button>
+                </div>
+
+                {/* Transfer */}
+                <div className="ph-action-box">
+                  <div className="ph-action-box-header">
+                    <div className="ph-action-box-icon" style={{ background: "rgba(37,99,235,0.08)", color: "#2563eb" }}>⇄</div>
+                    <div>
+                      <p className="ph-action-box-title">Transfer</p>
+                      <p className="ph-action-box-sub">Send money to another account</p>
+                    </div>
+                  </div>
+                  <div className="ph-action-field">
+                    <label className="ph-action-label">From account</label>
+                    <select
+                      className="ph-action-select"
+                      value={transferForm.senderAccountNumber}
+                      onChange={e => setTransferForm(f => ({ ...f, senderAccountNumber: e.target.value }))}
+                    >
+                      <option value="">— Select your account —</option>
+                      {accounts.map(a => (
+                        <option key={a.accountId} value={a.accountNumber}>
+                          {a.accountType} · {a.accountNumber} · ₹{toNumber(a.balance).toLocaleString("en-IN")}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="ph-action-field">
+                    <label className="ph-action-label">To account number</label>
+                    <input
+                      className="ph-action-input"
+                      placeholder="Recipient account number"
+                      value={transferForm.receiverAccountNumber}
+                      onChange={e => setTransferForm(f => ({ ...f, receiverAccountNumber: e.target.value }))}
+                    />
+                  </div>
+                  <div className="ph-action-field">
+                    <label className="ph-action-label">Amount (₹)</label>
+                    <input
+                      className="ph-action-input"
+                      type="number"
+                      min="1"
+                      placeholder="e.g. 10000"
+                      value={transferForm.amount}
+                      onChange={e => setTransferForm(f => ({ ...f, amount: e.target.value }))}
+                    />
+                  </div>
+                  <div className="ph-action-field">
+                    <label className="ph-action-label">Password</label>
+                    <input
+                      className="ph-action-input"
+                      type="password"
+                      placeholder="Your login password"
+                      value={transferForm.password}
+                      onChange={e => setTransferForm(f => ({ ...f, password: e.target.value }))}
+                    />
+                  </div>
+                  <button
+                    className="ph-action-submit ph-submit--blue"
+                    onClick={transfer}
+                    disabled={!transferForm.senderAccountNumber || !transferForm.receiverAccountNumber || !transferForm.amount || !transferForm.password}
+                  >
+                    Send Transfer →
+                  </button>
+                </div>
+
               </div>
             </div>
           </div>

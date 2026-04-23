@@ -31,6 +31,7 @@ import AdminCards from "./pages/AdminCards";
 import AdminRewards from "./pages/AdminRewards";
 import AdminTravel from "./pages/AdminTravel";
 import AdminNotifications from "./pages/AdminNotifications";
+import Alerts from "./pages/Alerts";
 import OnboardingSetup from "./pages/OnboardingSetup";
 import Transfer from "./pages/Transfer";
 import Payees from "./pages/Payees";
@@ -685,6 +686,7 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+      <Route path="/alerts" element={<ProtectedRoute><Alerts /></ProtectedRoute>} />
       <Route path="/admin-login" element={<AdminLogin />} />
       <Route path="/register" element={<RegisterRoute />} />
 

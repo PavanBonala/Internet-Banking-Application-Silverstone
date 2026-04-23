@@ -456,18 +456,26 @@ export default function Dashboard() {
         .dash-tx-icon-btn:hover { background: #F4F5F7; color: #111; }
 
         /* ── Dark Theme ── */
-        [data-theme="dark"] .dash-tx-title { color: #f0f4ff; }
-        [data-theme="dark"] .dash-tx-select {
+        [data-pub-theme="dark"] .dash-tx-title { color: #f0f4ff; }
+        [data-pub-theme="dark"] .dash-tx-select {
           background: #181c27; border-color: rgba(255,255,255,0.1);
           color: #d0d4e8;
         }
-        [data-theme="dark"] .dash-tx-icon-btn {
+        [data-pub-theme="dark"] .dash-tx-icon-btn {
           background: #181c27; border-color: rgba(255,255,255,0.1); color: #94a3b8;
         }
-        [data-theme="dark"] .dash-tx-icon-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
+        [data-pub-theme="dark"] .dash-tx-icon-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
       `}</style>
 
       <Navbar activeTab="dashboard" onLogout={logout} userName={profile?.customerName} />
+
+      {/* ── Global error banner ── */}
+      {message && (
+        <div style={{ background: "#fef2f2", borderBottom: "1px solid #fca5a5", padding: "10px 48px", fontSize: 13, color: "#dc2626", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <span>⚠ {message}</span>
+          <button onClick={() => setMessage("")} style={{ background: "none", border: "none", color: "#dc2626", cursor: "pointer", fontSize: 16, lineHeight: 1 }}>×</button>
+        </div>
+      )}
 
       <PageHero
         accentColor="#2563eb"

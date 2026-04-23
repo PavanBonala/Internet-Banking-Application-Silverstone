@@ -32,7 +32,7 @@ public class ScheduledPayment extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "scheduled_payment_id")
+    @Column(name = "payment_id")
     private Long scheduledPaymentId;
 
     @ManyToOne(fetch = FetchType.LAZY)

@@ -253,7 +253,19 @@ export default function Transfer({ customerId, userId }) {
     if (receiverAcc !== confirmAcc) return setError("Account confirmation does not match. Please re-enter the receiver account number.");
     if (receiverAcc === senderAcc) return setError("Sender and receiver accounts cannot be the same.");
     if (!amount || Number(amount) <= 0) return setError("Please enter a valid transfer amount.");
+    if (selectedAccount && Number(amount) > Number(selectedAccount.balance || 0))
+      return setError(`Insufficient balance. Available: ₹${Number(selectedAccount.balance||0).toLocaleString("en-IN")}`);
     if (!password) return setError("Password is required for transaction verification.");
+
+    // Confirmation step
+    const confirmed = window.confirm(
+      `Confirm Transfer\n\n` +
+      `From: ${senderAcc}\n` +
+      `To: ${receiverAcc}${chosenBene ? ` (${chosenBene.beneficiaryName})` : ""}\n` +
+      `Amount: ₹${Number(amount).toLocaleString("en-IN")}\n\n` +
+      `This action cannot be reversed instantly. Proceed?`
+    );
+    if (!confirmed) return;
 
     setSubmitting(true);
     try {
@@ -410,6 +422,11 @@ export default function Transfer({ customerId, userId }) {
                 style={{flex:1}}
               />
             </div>
+            {selectedAccount && amount && Number(amount) > Number(selectedAccount.balance||0) && (
+              <div className="tr-err" style={{marginTop:6,padding:"6px 10px",fontSize:12}}>
+                ⚠ Exceeds available balance of ₹{Number(selectedAccount.balance||0).toLocaleString("en-IN")}
+              </div>
+            )}
           </div>
 
           {/* Note */}

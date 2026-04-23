@@ -328,8 +328,8 @@ const BP_CSS = `
 .bp-amount-wrap .bp-input:focus{border:none;}
 .bp-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
 @media(max-width:600px){.bp-row{grid-template-columns:1fr;}}
-.bp-check-wrap{display:flex;gap:10px;align-items:flex-start;padding:14px 16px;border:1.5px solid var(--bp-border);background:var(--bp-card2);}
-.bp-check-lbl{font-size:13px;color:var(--bp-sub);line-height:1.5;cursor:pointer;}
+.bp-check-wrap{display:flex;gap:10px;align-items:flex-start;padding:14px 16px;border:1.5px solid var(--bp-border);background:var(--bp-card2);border-radius:8px;}
+.bp-check-lbl{font-size:13px;color:var(--bp-sub);line-height:1.5;cursor:pointer;flex:1;min-width:0;}
 .bp-submit-row{display:flex;gap:10px;align-items:center;}
 .bp-submit{padding:13px 28px;font-size:11px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;background:var(--bp-text);color:var(--bp-bg);border:1.5px solid var(--bp-text);cursor:pointer;transition:opacity 0.15s;font-family:inherit;}
 .bp-submit:hover:not(:disabled){opacity:0.8;}

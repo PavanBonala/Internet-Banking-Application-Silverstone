@@ -71,6 +71,8 @@ export default function Login() {
           </div>
 
           <div className="login-utility-links">
+            <Link to="/forgot-password">Forgot Password?</Link>
+            <Link to="/register">Open an Account</Link>
             <Link to="/privacy">Security</Link>
             <Link to="/cookie-policy">Cookie Notice</Link>
             <Link to="/regulatory-disclosures">Bank Regulatory Information</Link>

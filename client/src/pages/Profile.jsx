@@ -236,9 +236,14 @@ export default function Profile() {
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null);
 
-  const [prefs, setPrefs] = useState({
-    emailNotifications: true, smsNotifications: true, marketingEmails: false,
-    transactionAlerts: true, securityAlerts: true, monthlyStatements: true,
+  const [prefs, setPrefs] = useState(() => {
+    try {
+      const saved = localStorage.getItem("silverstone_prefs");
+      return saved ? JSON.parse(saved) : {
+        emailNotifications: true, smsNotifications: true, marketingEmails: false,
+        transactionAlerts: true, securityAlerts: true, monthlyStatements: true,
+      };
+    } catch { return { emailNotifications: true, smsNotifications: true, marketingEmails: false, transactionAlerts: true, securityAlerts: true, monthlyStatements: true }; }
   });
 
   const showToast = (msg, type = "success") => {
@@ -452,10 +457,10 @@ export default function Profile() {
 
             <div className="prf2-sec-grid">
               {[
-                { d: "M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z",                         title: "OTP Two-Factor Auth",   desc: "Required on every login via email & SMS." },
-                { d: "M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z", title: "Fraud Monitoring",      desc: "Real-time anomaly detection on all transactions." },
-                { d: "M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9", title: "Login Alerts",          desc: "Email notifications on new device sign-ins." },
-                { d: "M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z", title: "Encrypted Sessions",   desc: "All connections encrypted via TLS 1.3." },
+                { d: "M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z",                         title: "OTP Two-Factor Auth",   desc: "Required on every login via email & SMS.",       active: true },
+                { d: "M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z", title: "Fraud Monitoring",      desc: "Real-time anomaly detection on all transactions.", active: true },
+                { d: "M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9", title: "Login Alerts",          desc: "Email notifications on new device sign-ins.",      active: prefs.securityAlerts },
+                { d: "M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z", title: "Encrypted Sessions",   desc: "All connections encrypted via TLS 1.3.",           active: true },
               ].map((s) => (
                 <div key={s.title} className="prf2-sec-card">
                   <div className="prf2-sec-card-icon"><Icon d={s.d} size={18} /></div>
@@ -463,7 +468,9 @@ export default function Profile() {
                     <p className="prf2-sec-card-title">{s.title}</p>
                     <p className="prf2-sec-card-desc">{s.desc}</p>
                   </div>
-                  <span className="prf2-sec-status">Active</span>
+                  <span className="prf2-sec-status" style={{ borderColor: s.active ? undefined : "rgba(239,68,68,0.3)", color: s.active ? undefined : "#ef4444" }}>
+                    {s.active ? "Active" : "Off"}
+                  </span>
                 </div>
               ))}
             </div>
@@ -510,7 +517,9 @@ export default function Profile() {
                 <PrefToggle key={p.key} label={p.label} description={p.desc}
                   checked={prefs[p.key]}
                   onChange={() => {
-                    setPrefs((prev) => ({ ...prev, [p.key]: !prev[p.key] }));
+                    const updated = { ...prefs, [p.key]: !prefs[p.key] };
+                    setPrefs(updated);
+                    localStorage.setItem("silverstone_prefs", JSON.stringify(updated));
                     showToast(`${p.label} ${prefs[p.key] ? "disabled" : "enabled"}.`);
                   }} />
               ))}

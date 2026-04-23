@@ -305,6 +305,7 @@ export default function Payees({ customerId }) {
   const [tab, setTab]               = useState("list");
   const [beneficiaries, setBenes]   = useState([]);
   const [loadingBenes, setLoading]  = useState(true);
+  const [payeeSearch, setPayeeSearch] = useState("");  // search filter for my payees
   /* addedTimes stores { [beneficiaryId]: timestampMs } so the cooldown tracks per add */
   const [addedTimes, setAddedTimes] = useState({});
 
@@ -448,8 +449,30 @@ export default function Payees({ customerId }) {
                   >+ Add First Payee</button>
                 </div>
               ) : (
+                <>
+                  {/* Search bar */}
+                  <div style={{ marginBottom: 16 }}>
+                    <input
+                      type="search"
+                      placeholder="Search payees by name, bank, or account…"
+                      value={payeeSearch}
+                      onChange={e => setPayeeSearch(e.target.value)}
+                      style={{ width: "100%", padding: "10px 14px", border: "1.5px solid var(--py-border)", fontSize: 13, background: "var(--py-card)", color: "var(--py-text)", outline: "none", boxSizing: "border-box" }}
+                    />
+                  </div>
                 <div className="py-bene-grid">
-                  {beneficiaries.map(b => (
+                  {beneficiaries
+                    .filter(b => {
+                      if (!payeeSearch.trim()) return true;
+                      const q = payeeSearch.toLowerCase();
+                      return (
+                        (b.beneficiaryName || "").toLowerCase().includes(q) ||
+                        (b.nickname || "").toLowerCase().includes(q) ||
+                        (b.bankName || "").toLowerCase().includes(q) ||
+                        String(b.accountNumber || "").includes(q)
+                      );
+                    })
+                    .map(b => (
                     <BeneCard
                       key={b.beneficiaryId}
                       b={b}
@@ -459,6 +482,7 @@ export default function Payees({ customerId }) {
                     />
                   ))}
                 </div>
+                </>
               )}
             </motion.div>
           )}

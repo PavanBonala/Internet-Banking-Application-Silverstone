@@ -287,6 +287,32 @@ export default function CardDetails({ customerId, accounts = [], creditProfile =
         </div>
       </section>
 
+      {/* ════ HIGHLIGHTS STRIP ════ */}
+      <div style={{
+        background: "var(--ff-card,#fff)", borderBottom: "1px solid var(--ff-border,#e2e8f0)",
+        display: "flex", flexWrap: "wrap", gap: 0,
+      }}>
+        {[
+          { label: "Annual Fee",     value: product.annualFee ? `₹${Number(product.annualFee).toLocaleString("en-IN")}` : "Nil" },
+          { label: "Joining Fee",    value: product.joiningFee ? `₹${Number(product.joiningFee).toLocaleString("en-IN")}` : "Nil" },
+          { label: "Card Type",      value: product.cardFamily || "CREDIT" },
+          { label: "Network",        value: product.networkBrand || "—" },
+          { label: "Category",       value: product.category || "PREMIUM" },
+          { label: "Min. Score",     value: product.minCreditScore > 0 ? String(product.minCreditScore) : "Not Required" },
+          { label: "Virtual Card",   value: product.virtualCardEnabled ? "Available" : "Physical Only" },
+          { label: "EMI",            value: product.emiEnabled ? "Eligible" : "Not Available" },
+        ].map(({ label, value }) => (
+          <div key={label} style={{
+            flex: "1 1 140px", padding: "18px 24px",
+            borderRight: "1px solid var(--ff-border,#e2e8f0)",
+            display: "flex", flexDirection: "column", gap: 4, minWidth: 0,
+          }}>
+            <div style={{ fontSize: "0.67rem", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--text-secondary,#6b7280)" }}>{label}</div>
+            <div style={{ fontFamily: "'Plus Jakarta Sans',sans-serif", fontSize: "0.88rem", fontWeight: 800, color: "var(--text-primary,#111827)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{value}</div>
+          </div>
+        ))}
+      </div>
+
       {/* ════ BENEFITS GRID ════ */}
       <div className="section-intro" style={{ padding: "56px 38px 0" }}>
         <p className="kicker">Advantages</p>
@@ -308,10 +334,12 @@ export default function CardDetails({ customerId, accounts = [], creditProfile =
           <div className="editorial-copy">
             <p className="kicker">Features</p>
             <h2>What You Get</h2>
-            <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 10 }}>
+            <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 12 }}>
               {features.map((feat, idx) => (
-                <li key={idx} style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: "0.92rem", lineHeight: 1.55 }}>
-                  <span style={{ color: "#10b981", marginTop: 2, flexShrink: 0 }}>✓</span>
+                <li key={idx} style={{ display: "flex", gap: 12, alignItems: "flex-start", fontSize: "0.92rem", lineHeight: 1.55, padding: "8px 12px", background: "rgba(255,255,255,0.04)", borderRadius: 8, border: "1px solid rgba(255,255,255,0.06)" }}>
+                  <span style={{ width: 22, height: 22, borderRadius: "50%", background: "#10b981", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                    <svg viewBox="0 0 12 12" fill="none" width="10" height="10"><path d="M2 6l3 3 5-5" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                  </span>
                   {feat}
                 </li>
               ))}
@@ -320,16 +348,40 @@ export default function CardDetails({ customerId, accounts = [], creditProfile =
           <div className="editorial-copy">
             <p className="kicker">Requirements</p>
             <h2>Eligibility Criteria</h2>
-            <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 10 }}>
+            <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 12 }}>
               {eligibility.map((crit, idx) => (
-                <li key={idx} style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: "0.92rem", lineHeight: 1.55 }}>
-                  <span style={{ color: "#3b82f6", marginTop: 2, flexShrink: 0 }}>◆</span>
+                <li key={idx} style={{ display: "flex", gap: 12, alignItems: "flex-start", fontSize: "0.92rem", lineHeight: 1.55, padding: "8px 12px", background: "rgba(255,255,255,0.04)", borderRadius: 8, border: "1px solid rgba(255,255,255,0.06)" }}>
+                  <span style={{ width: 22, height: 22, borderRadius: "50%", background: "#3b82f6", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: 10, fontWeight: 800, color: "#fff", fontFamily: "monospace" }}>{idx + 1}</span>
                   {crit}
                 </li>
               ))}
             </ul>
           </div>
         </section>
+      </div>
+
+      {/* ════ QUICK APPLY TEASER / CTA STRIP ════ */}
+      <div style={{
+        background: "linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%)",
+        padding: "40px 56px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 24
+      }}>
+        <div>
+          <div style={{ fontSize: "0.7rem", fontWeight: 700, letterSpacing: "0.2em", textTransform: "uppercase", color: "rgba(255,255,255,0.45)", marginBottom: 8 }}>Ready to Apply?</div>
+          <div style={{ fontFamily: "'Plus Jakarta Sans',sans-serif", fontSize: "1.5rem", fontWeight: 800, color: "#fff", marginBottom: 6 }}>{product.productName}</div>
+          <div style={{ fontSize: "0.88rem", color: "rgba(255,255,255,0.6)" }}>Annual Fee: ₹{Number(product.annualFee||0).toLocaleString("en-IN")} · {canApply ? "You are eligible" : `Requires credit score ≥ ${product.minCreditScore}`}</div>
+        </div>
+        <div style={{ display: "flex", gap: 12 }}>
+          <button
+            onClick={() => document.getElementById("apply-section")?.scrollIntoView({ behavior: "smooth" })}
+            disabled={!canApply}
+            style={{ padding: "13px 32px", borderRadius: 8, border: "none", cursor: canApply ? "pointer" : "not-allowed", background: canApply ? "#fff" : "rgba(255,255,255,0.2)", color: canApply ? "#0f172a" : "rgba(255,255,255,0.4)", fontWeight: 800, fontSize: "0.88rem", letterSpacing: "0.04em" }}
+          >
+            {canApply ? "Apply Now" : "Not Eligible"}
+          </button>
+          <button onClick={() => navigate("/cards")} style={{ padding: "13px 32px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.3)", background: "transparent", color: "rgba(255,255,255,0.85)", fontWeight: 700, fontSize: "0.88rem", cursor: "pointer" }}>
+            Back to Catalog
+          </button>
+        </div>
       </div>
 
       {/* ════ APPLY SECTION ════ */}

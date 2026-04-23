@@ -1,5 +1,7 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
 import ThemeToggle from "./ThemeToggle";
+import { getAlerts } from "../utils/alerts";
 
 const primaryTabs = [
   { key: "premier", label: "Premier Hub", path: "/premier" },
@@ -28,6 +30,17 @@ export default function Navbar({ activeTab = "dashboard", onLogout, userName }) 
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
+  const [alertCount, setAlertCount] = useState(() => getAlerts().length);
+
+  // Refresh badge whenever localStorage changes (e.g. after a toast is saved)
+  useEffect(() => {
+    const refresh = () => setAlertCount(getAlerts().length);
+    window.addEventListener("storage", refresh);
+    // Also poll every 2s so same-tab saves are reflected
+    const iv = setInterval(refresh, 2000);
+    return () => { window.removeEventListener("storage", refresh); clearInterval(iv); };
+  }, []);
+
   // Auto-detect active tab from current URL; fall back to the prop
   const resolvedTab =
     primaryTabs.find((t) => pathname === t.path || pathname.startsWith(t.path + "/"))?.key ||
@@ -46,7 +59,20 @@ export default function Navbar({ activeTab = "dashboard", onLogout, userName }) 
         <div className="workspace-nav-meta">
           <ThemeToggle />
           <button type="button" className="workspace-icon-btn" aria-label="Search">Search</button>
-          <button type="button" className="workspace-icon-btn" aria-label="Notifications">Alerts</button>
+          <button type="button" className="workspace-icon-btn" aria-label="Notifications" onClick={() => navigate("/alerts")} style={{ position: "relative" }}>
+            Alerts
+            {alertCount > 0 && (
+              <span style={{
+                position: "absolute", top: -4, right: -4,
+                background: "#dc2626", color: "#fff",
+                fontSize: 8, fontWeight: 800, lineHeight: 1,
+                padding: "2px 4px", borderRadius: 999, minWidth: 14, textAlign: "center",
+                pointerEvents: "none",
+              }}>
+                {alertCount > 99 ? "99+" : alertCount}
+              </span>
+            )}
+          </button>
           <button
             type="button"
             onClick={() => navigate("/profile")}
